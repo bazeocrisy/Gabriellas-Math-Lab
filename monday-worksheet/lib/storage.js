@@ -4,7 +4,7 @@
 export const keyFor = (day = 'monday') => `gml:${day}-worksheet:v1`;
 export const KEY = keyFor('monday');
 
-export const blank = () => ({ version: 1, learn: { current: 'gcf', steps: {}, tries: {} }, hw: { answers: {}, results: {}, help: {}, feedback: {}, last: null } });
+export const blank = () => ({ version: 1, learn: { current: 'gcf', steps: {}, tries: {} }, hw: { answers: {}, results: {}, help: {}, feedback: {}, practice: {}, last: null } });
 
 const str = (v, max = 40) => (typeof v === 'string' ? v.slice(0, max) : '');
 const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : 0);
@@ -30,6 +30,8 @@ export function sanitize(raw, skillIds, problemIds) {
     if (Object.keys(hp).length) s.hw.help[k] = { open: bool(hp.open), meaning: bool(hp.meaning), steps: int(hp.steps, 0, 12), why: bool(hp.why) };
     const fb = obj(obj(H.feedback)[k]);
     if (Object.keys(fb).length) s.hw.feedback[k] = { status: str(fb.status, 10), msg: str(fb.msg, 500) };
+    const pc = obj(obj(H.practice)[k]);
+    if (Object.keys(pc).length) s.hw.practice[k] = { n: int(pc.n, 0, 49), input: inputOf(pc.input), status: str(pc.status, 10), msg: str(pc.msg, 500) };
   }
   if (problemIds.includes(Number(H.last))) s.hw.last = Number(H.last);
   return s;

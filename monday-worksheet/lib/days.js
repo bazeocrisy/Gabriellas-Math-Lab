@@ -69,8 +69,9 @@ const TPL = {
 };
 const mkSkill = (id, exP, tryP) => { const t = TPL[id]; return skill(id, t.kind, t.name, t.mean, t.ex(exP), exP, t.tp(tryP), tryP, t.td(tryP)); };
 
-const INSTR = { gcf: (p) => `Find the [[greatest common factor]] of ${p[0]} and ${p[1]}.`, decMul: () => 'Find the [[product]].', simplify: () => '[[Simplify]] the fraction.', improper: () => 'Change the [[improper fraction]] to a [[mixed number]].', decDivLong: () => 'Find the [[quotient]].', cmpDec: () => '[[Compare]] using >, <, =.', cmpFrac: () => '[[Compare]] using >, <, =.', addFrac: () => 'Find the [[sum]].', addMixed: () => 'Find the [[sum]].', subFrac: () => 'Find the [[difference]].', subMixed: () => 'Find the [[difference]].' };
-const DISPLAY = {
+export const INSTR = { decDiv: () => 'Find the [[quotient]].', gcf: (p) => `Find the [[greatest common factor]] of ${p[0]} and ${p[1]}.`, decMul: () => 'Find the [[product]].', simplify: () => '[[Simplify]] the fraction.', improper: () => 'Change the [[improper fraction]] to a [[mixed number]].', decDivLong: () => 'Find the [[quotient]].', cmpDec: () => '[[Compare]] using >, <, =.', cmpFrac: () => '[[Compare]] using >, <, =.', addFrac: () => 'Find the [[sum]].', addMixed: () => 'Find the [[sum]].', subFrac: () => 'Find the [[difference]].', subMixed: () => 'Find the [[difference]].' };
+export const DISPLAY = {
+  decDiv: (p) => ({ text: `${p[0]} ÷ ${p[1]} =` }),
   gcf: (p) => ({ text: `${p[0]} and ${p[1]}` }), decMul: (p) => ({ text: `${p[0]} × ${p[1]} =` }), simplify: (p) => ({ text: f(p[0], p[1]) }), improper: (p) => ({ text: f(p[0], p[1]) }),
   decDivLong: (p) => ({ text: `${p[0]} ÷ ${p[1]} =` }), cmpDec: (p) => ({ compare: [p[0], p[1]] }), cmpFrac: (p) => ({ compare: [f(p[0], p[1]), f(p[2], p[3])] }),
   addFrac: (p) => ({ text: `${f(p[0], p[1])} + ${f(p[2], p[3])} =` }), subFrac: (p) => ({ text: `${f(p[0], p[1])} − ${f(p[2], p[3])} =` }),

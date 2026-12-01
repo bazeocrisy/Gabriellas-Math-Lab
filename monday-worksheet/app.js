@@ -2,6 +2,7 @@
 import { SKILLS, PROBLEMS, skillById, problemById, DAY, DAY_KEY } from './lib/content.js';
 import { grade } from './lib/grade.js';
 import { diagnose } from './lib/diagnose.js';
+import { similar } from './lib/practice.js';
 import { fmt, speech, GLOSSARY } from './lib/richtext.js';
 import * as store from './lib/storage.js';
 
@@ -249,7 +250,12 @@ function helpHtml(p) {
   const h = helpOf(p.id), plan = planOf(p), r = state.hw.results[p.id] || {};
   const hc = plan.hintCount, n = r.solutionViewed ? plan.steps.length : hc, k = r.solutionViewed ? n : Math.min(h.steps, hc);
   const btn = (act, label, extra = '') => `<button type="button" class="btn help-act" data-help-act="${act}"${extra}>${label}</button>`;
-  let s = `<div class="help-actions" role="group" aria-label="Help choices for problem ${p.id}">
+  const hintLabel = r.solutionViewed || k >= hc ? 'That is all the hints' : k < 1 ? 'Give me a hint' : 'Give me another hint';
+  let s = `<div class="help-primary" role="group" aria-label="Quick help for problem ${p.id}">
+      ${btn('hint', hintLabel, r.solutionViewed || k >= hc ? ' disabled' : '')}
+      ${btn('teach', 'Teach me this one', r.solutionViewed ? ' disabled' : '')}
+    </div>
+    <div class="help-actions" role="group" aria-label="Help choices for problem ${p.id}">
       ${btn('meaning', 'What does this mean?', ` aria-expanded="${h.meaning}"`)}
       ${btn('start', 'Help me start', k >= 1 ? ' disabled' : '')}
       ${btn('next', 'Show next step', k < 1 || k >= hc || r.solutionViewed ? ' disabled' : '')}
@@ -267,8 +273,30 @@ function helpHtml(p) {
   }
   if (h.why) s += `<section class="hsec"><h4>Why does this work?</h4><p>${fmt(p.coreWhy)}</p>${k ? `<ul class="why-list">${plan.steps.slice(0, k).map((st, i) => `<li><b>Step ${i + 1}:</b> ${fmt(st.why)}</li>`).join('')}</ul>` : ''}</section>`;
   if (r.solutionViewed) s += `<section class="hsec final"><h4>Full solution</h4><p class="final-answer">${fmt(plan.answerText)}</p></section>`;
+  if (r.solutionViewed) s += practiceHtml(p);
   s += `</div><p class="help-close"><button type="button" class="btn btn-link" data-help-act="close">Close help</button></p>`;
   return s;
+}
+/* ------------------------------------------- "Now you try one like it" */
+const prOf = (id) => state.hw.practice[id] || (state.hw.practice[id] = { n: 0, input: {}, status: '', msg: '' });
+function practiceHtml(p) {
+  const pr = prOf(p.id), it = similar(p, pr.n);
+  if (!it) return '';
+  const uid = `pr-${p.id}`;
+  return `<section class="hsec practice" id="practice-${p.id}" tabindex="-1" aria-label="Practice problem like number ${p.id}">${practiceInner(p, it, pr, uid)}</section>`;
+}
+function practiceInner(p, it, pr, uid) {
+  const done = pr.status === 'correct';
+  return `<h4>Now you try one like it</h4><p class="pinstr">${fmt(it.instr)}</p>
+    <div class="pdisplay" data-pdisplay>${displayHtml(it.display, uid, pr.input)}</div>
+    <div class="answer-row" data-widget>${widgetHtml(it.widget, uid, pr.input, p.kind === 'simplify')}<button type="button" class="btn btn-primary" data-act="practice-check">Check</button></div>
+    <div class="feedback" data-pfeedback aria-live="polite">${feedbackHtml(pr)}</div>
+    <p class="practice-note">This is practice. It does not change your homework score.</p>
+    <p><button type="button" class="btn${done ? ' btn-primary' : ''}" data-act="practice-next">Try another one like it</button></p>`;
+}
+function renderPractice(id) {
+  const p = problemById(id), sec = $(`#practice-${id}`), it = similar(p, prOf(id).n);
+  if (sec && it) sec.innerHTML = practiceInner(p, it, prOf(id), `pr-${id}`);
 }
 /* ----------------------------------------------- "Why was my answer wrong?" */
 const whyOpen = new Set();
@@ -343,6 +371,8 @@ function helpAction(id, act) {
   let focus = act;
   if (act === 'meaning') h.meaning = !h.meaning;
   else if (act === 'why') { h.why = !h.why; if (h.why) r.hinted = true; }
+  else if (act === 'hint') { if (h.steps < 1) h.steps = 1; else if (h.steps < hc) h.steps += 1; r.hinted = true; focus = 'hint'; }
+  else if (act === 'teach') { h.steps = n; r.solutionViewed = true; r.hinted = true; focus = 'close'; }
   else if (act === 'start') { if (h.steps < 1) h.steps = 1; r.hinted = true; focus = 'next'; }
   else if (act === 'next') { if (h.steps >= 1 && h.steps < hc) h.steps += 1; r.hinted = true; }
   else if (act === 'solution') { h.steps = n; r.solutionViewed = true; r.hinted = true; focus = 'close'; }
@@ -351,10 +381,11 @@ function helpAction(id, act) {
   if (act === 'close') { renderHelp(id); const t = $(`#problem-${id} [data-help-toggle]`); t.focus(); }
   else renderHelp(id, focus);
   refreshStatus(id);
-  if (act === 'start' || act === 'next' || act === 'solution') {
+  if (act === 'start' || act === 'next' || act === 'solution' || act === 'hint' || act === 'teach') {
     const shown = r.solutionViewed ? n : Math.min(h.steps, hc), el = $(`#hs-${id}-${shown}`);
-    if (el) { el.scrollIntoView({ block: 'nearest' }); if (!$(`[data-help-act="${focus}"]:not([disabled])`, $(`#problem-${id}`))) el.focus({ preventScroll: true }); }
-    announce(act === 'solution' ? 'Full solution shown.' : `Step ${shown} of ${r.solutionViewed ? n : hc} shown.`);
+    if (act === 'teach') { const pe = $(`#practice-${id}`); if (pe) pe.scrollIntoView({ block: 'nearest' }); }
+    else if (el) { el.scrollIntoView({ block: 'nearest' }); if (!$(`[data-help-act="${focus}"]:not([disabled])`, $(`#problem-${id}`))) el.focus({ preventScroll: true }); }
+    announce(act === 'solution' || act === 'teach' ? 'Full solution shown. A practice problem is below it.' : `Step ${shown} of ${r.solutionViewed ? n : hc} shown.`);
   }
 }
 
@@ -375,6 +406,21 @@ app.addEventListener('click', (e) => {
   if (t.dataset.helpAct === 'review') { state.hw.last = Number(card.dataset.id); persist(); return; }
   switch (t.dataset.act) {
     case 'check': checkHomework(Number(card.dataset.id)); break;
+    case 'practice-check': {
+      const id = Number(card.dataset.id), p = problemById(id), pr = prOf(id), it = similar(p, pr.n), sec = $(`#practice-${id}`);
+      pr.input = readWidget($('[data-widget]', sec));
+      const res = grade(it.spec, pr.input); pr.status = res.status; pr.msg = res.msg; persist();
+      $('[data-pfeedback]', sec).innerHTML = feedbackHtml(pr);
+      announce(res.status === 'correct' ? 'Correct.' : res.status === 'almost' ? 'Almost.' : 'Not yet.');
+      break;
+    }
+    case 'practice-next': {
+      const id = Number(card.dataset.id), pr = prOf(id);
+      pr.n = (pr.n + 1) % 50; pr.input = {}; pr.status = ''; pr.msg = ''; persist(); renderPractice(id);
+      const first = $(`#practice-${id} input:not([type=radio])`) || $(`#practice-${id} input`); if (first) first.focus();
+      announce('Here is a new practice problem.');
+      break;
+    }
     case 'why-wrong': { const id = Number(card.dataset.id); if (whyOpen.has(id)) whyOpen.delete(id); else { whyOpen.add(id); const r = resultOf(id); r.hinted = true; persist(); refreshStatus(id); } renderWhy(id); const b2 = $(`#problem-${id} [data-act=why-wrong]`); if (b2) b2.focus(); break; }
     case 'reset-ask': $('#resetSlot').innerHTML = '<span class="reset-ask">Clear all my homework answers and progress? <button type="button" class="btn btn-danger" data-act="reset-yes">Yes, start over</button> <button type="button" class="btn" data-act="reset-no">Keep my work</button></span>'; $('[data-act="reset-no"]').focus(); break;
     case 'reset-no': $('#resetSlot').innerHTML = `<button type="button" class="btn btn-link" data-act="reset-ask">Start ${L}’s homework over</button>`; $('[data-act="reset-ask"]').focus(); break;
@@ -405,7 +451,8 @@ app.addEventListener('click', (e) => {
 });
 app.addEventListener('input', (e) => {
   const f = e.target.closest('[data-field]'); if (!f) return;
-  const card = f.closest('.pcard'), box = f.closest('.try');
+  const card = f.closest('.pcard'), box = f.closest('.try'), prac = f.closest('.practice');
+  if (prac && card) { const pr = prOf(Number(card.dataset.id)); pr.input = readWidget($('[data-widget]', prac)); persist(); if (f.type === 'radio') updateSlot($('[data-pdisplay]', prac)); return; }
   if (card) { const id = Number(card.dataset.id); state.hw.answers[id] = readWidget($('[data-widget]', card)); state.hw.last = id; persist(); if (f.type === 'radio') updateSlot($('[data-display]', card)); }
   else if (box) {
     const id = box.dataset.skillTry, prev = state.learn.tries[id] || {};
@@ -417,7 +464,8 @@ app.addEventListener('change', (e) => { if (e.target.id === 'skillSelect') locat
 app.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.matches('input.ans')) {
     const card = e.target.closest('.pcard'), box = e.target.closest('.try');
-    if (card) checkHomework(Number(card.dataset.id));
+    if (card && e.target.closest('.practice')) $('[data-act="practice-check"]', card).click();
+    else if (card) checkHomework(Number(card.dataset.id));
     else if (box) $('[data-act="try-check"]', box).click();
   }
 });

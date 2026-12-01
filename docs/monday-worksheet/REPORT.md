@@ -32,3 +32,10 @@ Open at `monday-worksheet/` (linked from the NumberNova landing page). Routes: `
 - Keyboard: vocabulary words and controls are native buttons/links/radios; Enter/Space activation relies on that rather than a simulated key test.
 - Division skill covers exact whole-number quotients only (all Monday items are).
 - Progress is per browser, like the rest of the site.
+
+## Added: "Give me a hint", "Teach me this one", and "Now you try one like it"
+
+- The help panel now opens with two large buttons. **Give me a hint** walks through the hint steps one at a time and stops before the last step (it never states the answer). **Teach me this one** shows every step and the full solution at once.
+- Whenever the full solution has been shown (either button), a **Now you try one like it** problem appears under it: same kind of problem, different numbers, checked with the same grader. **Try another one like it** gives a fresh one. Practice never changes the homework score or status, is saved on the device, and survives a refresh.
+- Tests: 22 weekly unit tests (all 40 problems x 12 practice variants valid, different from the original and each other, repeatable, accepted by the grader), 235 weekly browser checks, 179 Monday browser checks. Screenshots: `5-hint-and-teach-buttons-phone.png`, `6-practice-like-it-phone.png`.
+- Still open: Thursday problem 6's real second number (5.33 is a stand-in).

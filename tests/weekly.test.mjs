@@ -118,3 +118,33 @@ test('"Why was my answer wrong?" explains typical mistakes for every problem and
   assert.match(diagnose(tue[5], { value: '<' }).what[0], /first differ in the tenths place: 3 and 0/);
   assert.match(diagnose(tue[2], { num: '2', den: '10' }).what[0], /not in simplest form/);
 });
+
+// "Now you try one like it": every homework problem on every day gets valid, different, deterministic practice problems.
+import { similar } from '../monday-worksheet/lib/practice.js';
+import * as TEACH from '../monday-worksheet/lib/teach.js';
+test('practice problems exist for every problem, differ from it and each other, and are repeatable', () => {
+  for (const [day, D] of Object.entries(DAYS)) for (const p of D.problems) {
+    const seen = new Set([JSON.stringify(p.params)]);
+    for (let n = 0; n < 12; n++) {
+      const it = similar(p, n);
+      assert.ok(it, `${day} #${p.id} practice ${n}`);
+      assert.equal(it.kind, p.kind);
+      const key = JSON.stringify(it.params);
+      assert.ok(!seen.has(key), `${day} #${p.id}: practice ${n} repeats ${key}`);
+      seen.add(key);
+      assert.deepEqual(similar(p, n).params, it.params, 'deterministic');
+      if (!['cmpDec', 'cmpFrac'].includes(p.kind)) TEACH.BUILDERS[p.kind](...it.params); // the lesson can teach it
+      assert.notEqual(grade(it.spec, {}).status, 'correct', 'an empty answer is never correct');
+    }
+  }
+});
+test('practice answers are accepted by the grader when typed correctly', () => {
+  for (const D of Object.values(DAYS)) for (const p of D.problems) for (let n = 0; n < 6; n++) {
+    const it = similar(p, n), sp = it.spec;
+    let input;
+    if (sp.kind === 'compare') input = { value: sp.value };
+    else if (sp.kind === 'fraction') { const { n: nn, d } = sp.value, w = Math.floor(nn / d), r = nn % d; input = sp.form === 'mixed' || (sp.form === 'any' && w > 0) ? { whole: String(w || ''), num: String(r), den: String(r ? d : '') } : { num: String(nn), den: String(d) }; if (!r) input = { whole: String(w) }; }
+    else input = { value: sp.value };
+    assert.equal(grade(sp, input).status, 'correct', `${p.kind} ${JSON.stringify(it.params)} ${JSON.stringify(input)}`);
+  }
+});

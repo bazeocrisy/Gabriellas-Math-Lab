@@ -24,6 +24,11 @@ async function answer(id, a) {
   if (a.value) { if (['<', '>', '='].includes(a.value)) await b.js(`document.querySelector('${c}input[value="${a.value}"]').click()`); else await fill(c + '[data-field=value]', a.value); }
   for (const f of ['whole', 'num', 'den']) if (a[f] !== undefined && (a[f] !== '' || await v(`!!document.querySelector('${c}[data-field=${f}]')`))) await fill(c + `[data-field=${f}]`, a[f]);
 }
+async function answer2(root, a, widget) {
+  if (a.value && ['<', '>', '='].includes(a.value)) await b.js(`document.querySelector('${root}input[value="${a.value}"]').click()`);
+  else if (a.value) await fill(root + '[data-field=value]', a.value);
+  for (const f of ['whole', 'num', 'den']) if (a[f]) await fill(root + `[data-field=${f}]`, a[f]);
+}
 try {
   await b.viewport(390, 844, true);
   for (const day of ['monday', 'tuesday', 'wednesday', 'thursday']) {
@@ -101,6 +106,35 @@ try {
     }
     check('no console errors from the explanation panel', b.errors.length === 0);
   }
+  // "Give me a hint", "Teach me this one" and "Now you try one like it"
+  for (const day of ['tuesday', 'wednesday', 'thursday']) {
+    const D = DAYS[day], url = server.origin + BASE + `${day}-worksheet/`;
+    await b.viewport(390, 844, true); await b.load(url); await b.js('localStorage.clear()'); await b.load(url); await b.hash('/homework'); await b.wait(60);
+    const id = 4, c = `#problem-${id} `, p = D.problems[id - 1], hc = p.plan().hintCount;
+    await click(c + '[data-help-toggle]');
+    check(`${day}: help panel shows both big buttons`, await v(`document.querySelector('${c}[data-help-act=hint]').textContent==='Give me a hint'&&document.querySelector('${c}[data-help-act=teach]').textContent==='Teach me this one'`));
+    check(`${day}: no practice problem before the solution`, await v(`!document.querySelector('${c}.practice')`));
+    for (let i = 0; i < hc + 2; i++) await b.js(`const x=document.querySelector('${c}[data-help-act=hint]'); if(x&&!x.disabled) x.click()`);
+    check(`${day}: hints stop at ${hc} and say so`, await v(`document.querySelectorAll('${c}.hstep').length===${hc}&&document.querySelector('${c}[data-help-act=hint]').disabled&&document.querySelector('${c}[data-help-act=hint]').textContent==='That is all the hints'&&!document.querySelector('${c}.final')`));
+    await click(c + '[data-help-act=teach]');
+    check(`${day}: Teach me shows every step, the answer and a practice problem`, await v(`document.querySelectorAll('${c}.hstep').length===${p.plan().steps.length}&&!!document.querySelector('${c}.final')&&!!document.querySelector('${c}.practice')`));
+    const before = await v(`document.querySelector('${c}.practice .pdisplay').textContent`);
+    check(`${day}: practice problem is different from the homework`, before !== (await v(`document.querySelector('${c}[data-display]').textContent`)));
+    await click(c + '[data-act=practice-check]');
+    check(`${day}: empty practice check asks for an answer`, await v(`/Check your answer/.test(document.querySelector('${c}[data-pfeedback]').textContent)`));
+    const it = (await import('../monday-worksheet/lib/practice.js')).similar(p, 0), wr = it.spec.kind === 'compare' ? { value: it.spec.value === '>' ? '<' : '>' } : it.spec.kind === 'fraction' ? { whole: '', num: '1', den: '97' } : { value: '987654' };
+    const pc = `${c}.practice `;
+    await answer2(pc, wr, it.widget);
+    await click(c + '[data-act=practice-check]');
+    check(`${day}: wrong practice answer says Not yet and does not give the answer`, await v(`/Not yet|Almost/.test(document.querySelector('${c}[data-pfeedback]').textContent)`));
+    check(`${day}: practice does not change the homework problem's answer or status`, await v(`!document.querySelector('${c}[data-feedback]').textContent.trim()`));
+    await click(c + '[data-act=practice-next]');
+    check(`${day}: Try another gives new numbers and clears feedback`, await v(`document.querySelector('${c}.practice .pdisplay').textContent!==${JSON.stringify(before)}&&!document.querySelector('${c}[data-pfeedback]').textContent.trim()`));
+    await b.reload(); await b.hash('/homework'); await b.wait(60);
+    check(`${day}: practice survives a refresh`, await v(`!!document.querySelector('${c}.practice')&&document.querySelector('${c}.practice .pdisplay').textContent!==${JSON.stringify(before)}`));
+    for (const w of [320, 390]) { await b.viewport(w, 800, true); check(`${w}px ${day}: practice fits`, await v(`document.documentElement.scrollWidth-document.documentElement.clientWidth<=0`)); }
+  }
+  check('no console errors from hint/teach/practice', b.errors.length === 0);
   // layout sweep on the new content
   for (const [w, h, mob] of [[320, 640, true], [390, 844, true], [768, 1024, true], [1280, 900, false]]) {
     await b.viewport(w, h, mob);

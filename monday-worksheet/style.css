@@ -291,3 +291,11 @@ a { color: var(--brand); }
 .diag p { margin: .2em 0 .4em; }
 .diag-ans { font-size: 1.3rem; font-weight: 800; }
 .diag-end { font-weight: 700; margin-top: .8em; }
+
+/* Teach-me / hint buttons and the practice problem */
+.help-primary { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .6rem; }
+.help-primary .btn { flex: 1 1 11rem; font-weight: 700; }
+.practice { border-top: 2px dashed #b9c4e4; margin-top: 1rem; padding-top: .75rem; min-width: 0; max-width: 100%; }
+.practice .pdisplay { margin: .4rem 0; }
+.practice .answer-row { flex-wrap: wrap; }
+.practice-note { font-size: .9rem; opacity: .8; margin: .4rem 0; }
