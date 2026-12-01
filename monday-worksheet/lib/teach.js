@@ -183,4 +183,115 @@ export function addFracPlan(a, b, c, d) {
   };
 }
 
-export const BUILDERS = { gcf: gcfPlan, decMul: decMulPlan, simplify: simplifyPlan, improper: improperPlan, decDiv: decDivPlan, cmpDec: cmpDecPlan, cmpFrac: cmpFracPlan, addFrac: addFracPlan };
+/* ───────────── Tuesday–Thursday additions ───────────── */
+
+/* 5b ─ dividing decimals with long division (any exact quotient) */
+export function decDivLongPlan(x, y) {
+  const r = M.divDecLong(x, y);
+  if (!r) throw new Error(`decDivLong needs an exact quotient: ${x} ÷ ${y}`);
+  const bp = y.includes('.') ? y.split('.')[1].length : 0, check = M.mulDecStr(r.q, y), hasPoint = r.pt > 0;
+  const mv = `${bp} ${bp === 1 ? 'place' : 'places'}`;
+  return {
+    kind: 'decDivLong', hintCount: 3, last: 6, answer: r.q, answerText: `${x} ÷ ${y} = ${r.q}`,
+    steps: [
+      { title: 'Make the divisor a whole number', text: `The [[divisor]] ${y} has ${bp} decimal ${bp === 1 ? 'place' : 'places'}. To make it a whole number, move its decimal point ${mv} to the right.`, why: 'Whole-number divisors are easier to work with. We can change the divisor as long as we do the same thing to the dividend.' },
+      { title: 'Move both decimal points', text: `Do the same to the [[dividend]]: move the point in ${x} ${mv} to the right too. Now the problem is ${r.moved} ÷ ${r.B}.`, why: `Multiplying both numbers by ${10 ** bp} keeps the quotient the same. Think: 6 ÷ 2 = 3 and 60 ÷ 20 = 3.` },
+      { title: 'Set up long division', text: `Write ${r.B} outside the bracket and ${r.moved} inside it. Start with the first digits of ${r.moved}: how many times does ${r.B} go into them?`, why: 'Long division splits a big division into small ones, one digit at a time.' },
+      { title: 'Divide, multiply, subtract, bring down', text: `Work one digit at a time: divide, multiply, subtract, then bring down the next digit. Keep going until nothing is left over.`, why: 'Each round finds how many groups of the divisor fit, takes them away, and carries the leftover to the next digit.' },
+      { title: hasPoint ? 'Put the decimal point straight up' : 'Check the size of the answer', text: hasPoint ? `Put the decimal point in the [[quotient]] straight above the decimal point in ${r.moved}. The quotient is ${r.q}.` : `${r.moved} has no decimal point, so the quotient is the whole number ${r.q}.`, why: hasPoint ? 'The digits line up with the place values of the dividend, so the point goes straight up.' : 'A whole-number dividend divided by a whole-number divisor with nothing left over gives a whole number.' },
+      { title: 'Check by multiplying', text: `${r.q} × ${y} = ${check}, and that is ${x}. It checks out.`, why: 'Multiplying undoes dividing: groups × size of each group = the total.' }
+    ],
+    visual: (k) => V.longDivVisual(x, y, r, k)
+  };
+}
+
+/* 8b ─ subtracting fractions with unlike denominators */
+export function subFracPlan(a, b, c, d) {
+  const L = M.lcm(b, d), a2 = (a * L) / b, c2 = (c * L) / d, D = a2 - c2, rs = M.ratNorm(D, L);
+  if (D <= 0) throw new Error('subFrac needs a positive difference');
+  const split = (den, who) => (den === L ? `The ${who} whole is already cut into ${partName(L)}.` : `Each ${partNameOne(den)} in the ${who} whole splits into ${L / den} ${partName(L)}.`);
+  const simp = rs.d !== L
+    ? { title: 'Simplify if you can', text: `{${D}/${L}} can be simplified: divide the top and the bottom by ${L / rs.d} to get {${rs.n}/${rs.d}}.`, why: 'The amount stays the same; the fraction just uses bigger pieces.' }
+    : { title: 'Check that it is in simplest form', text: `${D} and ${L} share no factor except 1, so {${D}/${L}} cannot be simplified.`, why: 'If they shared a factor, you could group the pieces into bigger ones.' };
+  const final = `${rs.n}/${rs.d}`, finalText = `{${a}/${b}} − {${c}/${d}} = {${D}/${L}}${rs.d !== L ? ` = {${rs.n}/${rs.d}}` : ''}`;
+  return {
+    kind: 'subFrac', hintCount: 4, last: 6, answer: final, answerText: finalText,
+    steps: [
+      { title: 'Show each fraction on its own whole', text: `Draw one whole for {${a}/${b}} and one whole for {${c}/${d}}. The two wholes are the same size. We start with {${a}/${b}} and take away {${c}/${d}}.`, why: 'We can only compare amounts that are measured against same-size wholes.' },
+      { title: 'Notice the parts are different sizes', text: `The first whole is cut into ${b} equal parts and the second into ${d}. ${cap(partName(b))} and ${cap(partName(d))} are different sizes, so we cannot take them away from each other yet.`, why: `You can only take away pieces that are the same size, like 5 apples − 2 apples. 1 ${partNameOne(b)} − 1 ${partNameOne(d)} is not 0 of anything.` },
+      { title: `Cut both wholes into ${L} equal parts`, text: `${L} is a [[common denominator]]. ${split(b, 'first')} ${split(d, 'second')}`, why: 'Cutting every part into smaller equal parts does not change how much is shaded. It makes the pieces match.' },
+      { title: 'Rename each fraction', text: `{${a}/${b}} = {${a2}/${L}} because ${a} × ${L / b} = ${a2}. {${c}/${d}} = {${c2}/${L}} because ${c} × ${L / d} = ${c2}.`, why: `${b === L ? '' : `Each ${partNameOne(b)} is ${L / b} ${partName(L)}, so ${a} ${partName(b)} is ${a} × ${L / b} = ${a2} ${partName(L)}. `}Same amount, smaller pieces.` },
+      { title: 'Take away the shaded parts', text: `Now every part is the same size. Start with ${a2} ${partName(L)} and take away ${c2}: ${a2} − ${c2} = ${D} ${partName(L)}. The [[difference]] is {${D}/${L}}.`, why: `Same-size pieces can be taken away. The size of the piece stays the same; only the count changes: ${a2} ${partName(L)} − ${c2} ${partName(L)} = ${D} ${partName(L)}.` },
+      simp
+    ],
+    visual: (k) => (k <= 4 ? V.addFracVisual(a, b, c, d, k) : V.subTakeAway(a2, c2, L, k) + (k === 6 ? V.callout(finalText) : ''))
+  };
+}
+
+const mixedTok = (w, n, d) => (n === 0 ? String(w) : w ? `{${w} ${n}/${d}}` : `{${n}/${d}}`);
+function mixedSteps(w1, n1, d1, w2, n2, d2) {
+  const s1 = M.ratNorm(n1, d1), s2 = M.ratNorm(n2, d2), changed = s1.d !== d1 || s2.d !== d2;
+  const L = M.lcm(s1.d, s2.d), a2 = (s1.n * L) / s1.d, c2 = (s2.n * L) / s2.d;
+  const simpText = changed
+    ? [s1.d !== d1 ? `{${n1}/${d1}} = {${s1.n}/${s1.d}} (divide the top and the bottom by ${d1 / s1.d}).` : '', s2.d !== d2 ? `{${n2}/${d2}} = {${s2.n}/${s2.d}} (divide the top and the bottom by ${d2 / s2.d}).` : ''].filter(Boolean).join(' ') + ' Smaller numbers make the next steps easier.'
+    : 'Both fractions are already in simplest form, so nothing changes here.';
+  const simpEq = changed ? [s1.d !== d1 ? `{${n1}/${d1}} = {${s1.n}/${s1.d}}` : '', s2.d !== d2 ? `{${n2}/${d2}} = {${s2.n}/${s2.d}}` : ''].filter(Boolean) : [];
+  return { s1, s2, changed, L, a2, c2, simpText, simpEq };
+}
+
+/* 9 ─ adding mixed numbers */
+export function addMixedPlan(w1, n1, d1, w2, n2, d2) {
+  const { s1, s2, L, a2, c2, simpText, simpEq } = mixedSteps(w1, n1, d1, w2, n2, d2);
+  const fs = a2 + c2, extra = Math.floor(fs / L), rem = fs % L, wholes = w1 + w2, total = wholes + extra, fr = M.ratNorm(rem, L);
+  const final = fr.n === 0 ? String(total) : `${total} ${fr.n}/${fr.d}`;
+  const finalText = `${mixedTok(w1, n1, d1)} + ${mixedTok(w2, n2, d2)} = ${mixedTok(total, fr.n, fr.d)}`;
+  return {
+    kind: 'addMixed', hintCount: 4, last: 6, answer: final, answerText: finalText,
+    steps: [
+      { title: 'Split each mixed number', text: `${mixedTok(w1, n1, d1)} is ${plural(w1, 'whole')} and {${n1}/${d1}}. ${mixedTok(w2, n2, d2)} is ${plural(w2, 'whole')} and {${n2}/${d2}}.`, why: 'A [[mixed number]] is a whole number plus a fraction, so we can add the wholes and the fractions separately.' },
+      { title: 'Simplify the fractions first', text: simpText, why: 'Simplifying does not change the amount, and smaller denominators give a smaller common denominator.' },
+      { title: 'Add the whole numbers', text: `${w1} + ${w2} = ${wholes}.`, why: 'Wholes are the same size, so they add just like ordinary numbers.' },
+      { title: 'Rename the fractions', text: s1.d === s2.d ? `The denominators are already the same (${s1.d}), so the fractions can be added as they are: {${s1.n}/${s1.d}} and {${s2.n}/${s2.d}}.` : `${L} is a [[common denominator]] of ${s1.d} and ${s2.d}. {${s1.n}/${s1.d}} = {${a2}/${L}} and {${s2.n}/${s2.d}} = {${c2}/${L}}.`, why: 'Only same-size pieces can be added, so we rename them with a common denominator.' },
+      { title: 'Add the fractions', text: `{${a2}/${L}} + {${c2}/${L}} = {${fs}/${L}}${fs >= L ? '. That is one whole or more.' : '.'}`, why: 'Same-size pieces can be added. Only the count changes.' },
+      { title: 'Regroup and put it together', text: extra > 0 ? `{${fs}/${L}} = ${mixedTok(extra, rem, L)}, so add ${extra} more ${extra === 1 ? 'whole' : 'wholes'}: ${wholes} + ${extra} = ${total}. The answer is ${mixedTok(total, fr.n, fr.d)}${fr.d !== L && rem ? ` (after simplifying {${rem}/${L}} to {${fr.n}/${fr.d}})` : ''}.` : `The fraction part is less than 1, so nothing to regroup. The answer is ${mixedTok(total, fr.n, fr.d)}${rem && fr.d !== L ? ` (after simplifying {${rem}/${L}})` : ''}.`, why: 'When the pieces make a whole or more, we trade them for wholes and add those to the whole numbers.' }
+    ],
+    visual: (k) => {
+      if (k === 1) return V.mixedPair({ w: w1, n: n1, d: d1 }, { w: w2, n: n2, d: d2 }, '+');
+      if (k === 2) return simpEq.length ? simpEq.map((e) => V.callout(e)).join('') : V.callout('Both are already in simplest form');
+      if (k === 3) return V.callout(`${w1} + ${w2} = ${wholes}`);
+      if (k === 4) return V.addFracVisual(s1.n, s1.d, s2.n, s2.d, 4);
+      if (k === 5) return V.addFracVisual(s1.n, s1.d, s2.n, s2.d, 5);
+      return V.addFracVisual(s1.n, s1.d, s2.n, s2.d, 5) + V.callout(finalText);
+    }
+  };
+}
+
+/* 10 ─ subtracting mixed numbers (with regrouping when needed) */
+export function subMixedPlan(w1, n1, d1, w2, n2, d2) {
+  const { s1, s2, L, a2, c2, simpText, simpEq } = mixedSteps(w1, n1, d1, w2, n2, d2);
+  const borrow = a2 < c2, W1 = borrow ? w1 - 1 : w1, A2 = borrow ? a2 + L : a2, whole = W1 - w2, frac = A2 - c2, fr = M.ratNorm(frac, L);
+  if (whole < 0 || (whole === 0 && frac <= 0)) throw new Error('subMixed needs a positive difference');
+  const final = fr.n === 0 ? String(whole) : whole ? `${whole} ${fr.n}/${fr.d}` : `${fr.n}/${fr.d}`;
+  const finalText = `${mixedTok(w1, n1, d1)} − ${mixedTok(w2, n2, d2)} = ${mixedTok(whole, fr.n, fr.d)}`;
+  return {
+    kind: 'subMixed', hintCount: 4, last: 6, answer: final, answerText: finalText,
+    steps: [
+      { title: 'Split each mixed number', text: `${mixedTok(w1, n1, d1)} is ${plural(w1, 'whole')} and {${n1}/${d1}}. ${mixedTok(w2, n2, d2)} is ${plural(w2, 'whole')} and {${n2}/${d2}}. We start with the first and take away the second.`, why: 'A [[mixed number]] is a whole number plus a fraction, so we can work on the wholes and the fractions separately.' },
+      { title: 'Simplify the fractions first', text: simpText, why: 'Simplifying does not change the amount, and smaller denominators give a smaller common denominator.' },
+      { title: 'Rename the fractions', text: s1.d === s2.d ? `The denominators are already the same (${s1.d}).` : `${L} is a [[common denominator]] of ${s1.d} and ${s2.d}. {${s1.n}/${s1.d}} = {${a2}/${L}} and {${s2.n}/${s2.d}} = {${c2}/${L}}.`, why: 'Only same-size pieces can be taken away from each other, so we rename them with a common denominator.' },
+      { title: borrow ? 'Regroup: trade 1 whole for parts' : 'Can we take the fractions away?', text: borrow ? `{${a2}/${L}} is smaller than {${c2}/${L}}, so there are not enough parts to take away. Trade 1 whole for {${L}/${L}}. Now ${w1} wholes becomes ${W1} wholes, and {${a2}/${L}} becomes {${A2}/${L}}.` : `{${a2}/${L}} is at least {${c2}/${L}}, so there are enough parts to take away. No regrouping is needed.`, why: borrow ? `One whole is the same amount as ${L} ${partName(L)}. Trading it keeps the total the same and gives us enough parts to take away.` : 'When the top fraction is big enough, we can subtract the fractions directly.' },
+      { title: 'Subtract the wholes and the fractions', text: `${W1} − ${w2} = ${whole}. {${A2}/${L}} − {${c2}/${L}} = {${frac}/${L}}${fr.d !== L && frac ? `, which simplifies to {${fr.n}/${fr.d}}` : ''}.`, why: 'Wholes come off the wholes and parts come off the parts, because the pieces are now matched.' },
+      { title: 'Put it together', text: `${whole ? `${whole} and {${fr.n}/${fr.d}} together make ` : `No whole is left, only {${fr.n}/${fr.d}}. So `}${mixedTok(whole, fr.n, fr.d)}${whole ? '' : ' is the answer'}. The [[difference]] is ${mixedTok(whole, fr.n, fr.d)}.`, why: `Check by adding back: ${mixedTok(whole, fr.n, fr.d)} + ${mixedTok(w2, n2, d2)} should give ${mixedTok(w1, n1, d1)}.` }
+    ],
+    visual: (k) => {
+      if (k === 1) return V.mixedPair({ w: w1, n: n1, d: d1 }, { w: w2, n: n2, d: d2 }, '-');
+      if (k === 2) return simpEq.length ? simpEq.map((e) => V.callout(e)).join('') : V.callout('Both are already in simplest form');
+      if (k === 3) return V.callout(`${mixedTok(w1, s1.n, s1.d)} − ${mixedTok(w2, s2.n, s2.d)} = ${mixedTok(w1, a2, L)} − ${mixedTok(w2, c2, L)}`);
+      if (k === 4) return borrow ? V.regroupPic(a2, c2, L) + V.callout(`${mixedTok(w1, a2, L)} = ${mixedTok(W1, A2, L)}`) : V.callout(`${a2} ≥ ${c2}`);
+      if (k === 5) return V.callout(`${mixedTok(W1, A2, L)} − ${mixedTok(w2, c2, L)}`) + V.callout(`${W1} − ${w2} = ${whole}`) + V.callout(`{${A2}/${L}} − {${c2}/${L}} = {${frac}/${L}}`);
+      return V.callout(finalText);
+    }
+  };
+}
+
+export const BUILDERS = { gcf: gcfPlan, decMul: decMulPlan, simplify: simplifyPlan, improper: improperPlan, decDiv: decDivPlan, cmpDec: cmpDecPlan, cmpFrac: cmpFracPlan, addFrac: addFracPlan, decDivLong: decDivLongPlan, subFrac: subFracPlan, addMixed: addMixedPlan, subMixed: subMixedPlan };

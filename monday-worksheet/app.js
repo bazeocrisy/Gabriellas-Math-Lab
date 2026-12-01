@@ -1,5 +1,5 @@
-// Monday's Math Review: a Learn page (8 skills) and a Homework page (10 problems with step-by-step help).
-import { SKILLS, PROBLEMS, skillById, problemById } from './lib/content.js';
+// Weekly Math Review (one page set per day): a Learn page and a Homework page with step-by-step help.
+import { SKILLS, PROBLEMS, skillById, problemById, DAY, DAY_KEY } from './lib/content.js';
 import { grade } from './lib/grade.js';
 import { fmt, speech, GLOSSARY } from './lib/richtext.js';
 import * as store from './lib/storage.js';
@@ -8,12 +8,14 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const app = $('#app'), announcer = $('#announcer'), notice = $('#notice');
+const L = DAY.label, NUMWORD = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const skillIds = SKILLS.map((s) => s.id), problemIds = PROBLEMS.map((p) => p.id);
 
 /* ------------------------------------------------------------------ state */
 let ls = null;
 try { ls = window.localStorage; } catch { ls = null; }
-const loaded = ls ? store.load(ls, skillIds, problemIds) : { state: store.blank(), canSave: false, recovered: false };
+const loaded = ls ? store.load(ls, skillIds, problemIds, DAY_KEY) : { state: store.blank(), canSave: false, recovered: false };
 const state = loaded.state;
 let canSave = loaded.canSave;
 function showNotice(text) { notice.textContent = text; notice.hidden = false; }
@@ -21,7 +23,7 @@ if (!canSave) showNotice('This browser is not letting the page save your work. Y
 else if (loaded.recovered) showNotice('Your saved work could not be read, so this page started fresh. A copy was kept in case it can be recovered.');
 function persist() {
   if (!canSave) return;
-  if (!store.save(ls, state)) { canSave = false; showNotice('Your work could not be saved on this device. You can keep going, but it may be lost if you leave or refresh.'); }
+  if (!store.save(ls, state, DAY_KEY)) { canSave = false; showNotice('Your work could not be saved on this device. You can keep going, but it may be lost if you leave or refresh.'); }
 }
 const announce = (t) => { announcer.textContent = ''; setTimeout(() => { announcer.textContent = t; }, 30); };
 const plans = new Map();
@@ -120,16 +122,16 @@ function renderLearn(idArg, params) {
   if (id === 'ready') body = readyHtml(tried);
   else body = skillCardHtml(skillById(id), idx);
   app.innerHTML = `
-    <section class="page-head"><p class="eyebrow">Monday's Math Review</p><h1 id="page-title" tabindex="-1">Learn Monday's Skills</h1>
-      <p class="lead">Eight skills, one at a time. Tap <b>Show Next Step</b> to see how each one works, then try one yourself.</p>
+    <section class="page-head"><p class="eyebrow">${L}'s Math Review</p><h1 id="page-title" tabindex="-1">Learn ${L}'s Skills</h1>
+      <p class="lead">${cap(NUMWORD[SKILLS.length])} skills, one at a time. Tap <b>Show Next Step</b> to see how each one works, then try one yourself.</p>
       <a class="btn" href="#/homework">Go straight to homework →</a></section>
     ${fromBar}
     ${nav('top')}
-    <p class="progress-line">${id === 'ready' ? 'All 8 skills seen' : `Skill ${idx + 1} of ${total}`} · Try It Together done: ${tried} of ${total}</p>
+    <p class="progress-line">${id === 'ready' ? `All ${SKILLS.length} skills seen` : `Skill ${idx + 1} of ${total}`} · Try It Together done: ${tried} of ${total}</p>
     ${body}
     ${nav('bottom')}`;
   const skill = id === 'ready' ? null : skillById(id);
-  document.title = (skill ? `Skill ${idx + 1}: ${skill.name}` : 'Ready for homework') + " · Monday's Math Review";
+  document.title = (skill ? `Skill ${idx + 1}: ${skill.name}` : 'Ready for homework') + ` · ${L}'s Math Review`;
   if (skill) { updateExample(skill); restoreTry(skill); }
 }
 
@@ -165,17 +167,17 @@ function skillCardHtml(skill, idx) {
         <button type="button" class="btn btn-primary btn-big" data-act="try-check">Check Answer</button></div>
       <div class="feedback" data-feedback role="status" aria-live="polite"></div>
     </section>
-    <p class="to-hw"><a class="btn" href="#/homework">Go to Monday's homework →</a></p>
+    <p class="to-hw"><a class="btn" href="#/homework">Go to ${L}'s homework →</a></p>
   </article>`;
 }
 
 function readyHtml(tried) {
   const hwDone = PROBLEMS.filter((p) => (state.hw.results[p.id] || {}).correct).length;
   return `<section class="ready-card" aria-labelledby="ready-h">
-    <h2 id="ready-h">You have seen all 8 skills!</h2>
+    <h2 id="ready-h">You have seen all ${SKILLS.length} skills!</h2>
     <p>Use this page any time you want to look at a skill again. Your homework answers stay saved.</p>
     <ul class="ready-list">${SKILLS.map((s, i) => `<li><a href="#/learn/${s.id}${learnQuery(learnFrom)}">${i + 1}. ${esc(s.name)}</a> <span class="tag ${(state.learn.tries[s.id] || {}).status === 'correct' ? 'tag-ok' : ''}">${(state.learn.tries[s.id] || {}).status === 'correct' ? '✓ Tried it' : 'Not tried yet'}</span></li>`).join('')}</ul>
-    <p class="ready-cta"><a class="btn btn-primary btn-xl" href="#/homework">I’m Ready—Start Monday’s Homework</a></p>
+    <p class="ready-cta"><a class="btn btn-primary btn-xl" href="#/homework">I’m Ready—Start ${L}’s Homework</a></p>
     ${hwDone ? `<p class="muted">You have already finished ${hwDone} of 10 homework problems.</p>` : ''}
   </section>`;
 }
@@ -229,7 +231,7 @@ function cardHtml(p) {
       <div class="ptext"><p class="pinstr">${fmt(p.instr)}</p><div class="pdisplay" data-display>${displayHtml(p.display, uid, saved)}</div></div>
       <button type="button" class="help-btn" data-help-toggle aria-expanded="${h.open ? 'true' : 'false'}" aria-controls="help-${p.id}" aria-label="Help with problem ${p.id}"><span class="help-q" aria-hidden="true">?</span><span class="help-word" aria-hidden="true">Help</span></button>
     </header>
-    <p class="pstatus"><span class="chip chip-${st.cls}" data-status>${st.label}</span></p>
+    <p class="pstatus"><span class="chip chip-${st.cls}" data-status>${st.label}</span></p>${p.note ? `<p class="pnote">${esc(p.note)}</p>` : ''}
     <div class="answer-row" data-widget>${widgetHtml(p.widget, uid, saved, noWhole)}<button type="button" class="btn btn-primary btn-big" data-act="check">Check Answer</button></div>
     <div class="feedback" data-feedback role="status" aria-live="polite">${feedbackHtml(state.hw.feedback[p.id], modeNote(p.id))}</div>
     <section class="help" id="help-${p.id}" aria-label="Help for problem ${p.id}"${h.open ? '' : ' hidden'}>${h.open ? helpHtml(p) : ''}</section>
@@ -283,16 +285,16 @@ function renderHomework(idArg) {
   stopSpeech();
   app.className = 'page page-homework';
   app.innerHTML = `
-    <section class="page-head"><p class="eyebrow">Monday's Math Review</p><h1 id="page-title" tabindex="-1">Monday’s Homework</h1>
-      <p class="lead">Ten problems, one card each. Tap the <b>?</b> beside any problem to get help one step at a time.</p>
+    <section class="page-head"><p class="eyebrow">${L}'s Math Review</p><h1 id="page-title" tabindex="-1">${L}’s Homework</h1>
+      <p class="lead">${cap(NUMWORD[PROBLEMS.length])} problems, one card each. Tap the <b>?</b> beside any problem to get help one step at a time.</p>
       <div class="head-actions"><a class="btn" href="#/learn">← Back to Learn</a><a class="btn btn-ghost" href="../index.html">Back to Math Lab</a></div></section>
     <section class="hw-summary" id="hwSummary" aria-labelledby="sum-h">${summaryHtml()}</section>
     <div class="cards">${PROBLEMS.map(cardHtml).join('')}</div>
     <section class="hw-foot">
       <a class="btn" href="#/learn">← Back to Learn</a><a class="btn" href="../index.html">Back to Math Lab</a>
-      <span id="resetSlot"><button type="button" class="btn btn-link" data-act="reset-ask">Start Monday’s homework over</button></span>
+      <span id="resetSlot"><button type="button" class="btn btn-link" data-act="reset-ask">Start ${L}’s homework over</button></span>
     </section>`;
-  document.title = "Monday's Homework · Monday's Math Review";
+  document.title = `${L}'s Homework · ${L}'s Math Review`;
   const id = Number(idArg);
   if (problemIds.includes(id)) { const c = $(`#problem-${id}`); c.scrollIntoView({ block: 'start' }); c.focus({ preventScroll: true }); }
 }
@@ -352,7 +354,7 @@ app.addEventListener('click', (e) => {
   switch (t.dataset.act) {
     case 'check': checkHomework(Number(card.dataset.id)); break;
     case 'reset-ask': $('#resetSlot').innerHTML = '<span class="reset-ask">Clear all my homework answers and progress? <button type="button" class="btn btn-danger" data-act="reset-yes">Yes, start over</button> <button type="button" class="btn" data-act="reset-no">Keep my work</button></span>'; $('[data-act="reset-no"]').focus(); break;
-    case 'reset-no': $('#resetSlot').innerHTML = '<button type="button" class="btn btn-link" data-act="reset-ask">Start Monday’s homework over</button>'; $('[data-act="reset-ask"]').focus(); break;
+    case 'reset-no': $('#resetSlot').innerHTML = `<button type="button" class="btn btn-link" data-act="reset-ask">Start ${L}’s homework over</button>`; $('[data-act="reset-ask"]').focus(); break;
     case 'reset-yes': state.hw = store.blank().hw; persist(); renderHomework(); $('#page-title').focus(); announce('Homework cleared.'); break;
     case 'learn-next': case 'learn-back': case 'learn-reset': {
       const skill = skillById($('.skill-card').dataset.skill), n = planOf(skill).steps.length, k = state.learn.steps[skill.id] || 0;

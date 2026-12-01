@@ -23,6 +23,7 @@ export const GLOSSARY = {
   'divisor': ['divisor', 'The number you divide by. In 12 ÷ 3, the divisor is 3.'],
   'compare': ['compare', 'Decide which number is greater, which is less, or whether they are equal. Use >, < or =.'],
   'sum': ['sum', 'The answer to an addition problem. The sum of 3 and 4 is 7.'],
+  'difference': ['difference', 'The answer to a subtraction problem. The difference of 7 and 3 is 4.'],
   'common denominator': ['common denominator', 'A denominator that two fractions can both be renamed to, so their parts are the same size.']
 };
 
@@ -49,7 +50,7 @@ export function fmt(text) {
 /** Terms used in a string, for tests. */
 export const termsIn = (text) => [...String(text).matchAll(TERM)].map((m) => m[1].trim().toLowerCase());
 
-const ORD = { 2: ['half', 'halves'], 3: ['third', 'thirds'], 4: ['fourth', 'fourths'], 5: ['fifth', 'fifths'], 6: ['sixth', 'sixths'], 7: ['seventh', 'sevenths'], 8: ['eighth', 'eighths'], 9: ['ninth', 'ninths'], 10: ['tenth', 'tenths'], 12: ['twelfth', 'twelfths'], 14: ['fourteenth', 'fourteenths'], 15: ['fifteenth', 'fifteenths'], 20: ['twentieth', 'twentieths'] };
+const ORD = { 2: ['half', 'halves'], 3: ['third', 'thirds'], 4: ['fourth', 'fourths'], 5: ['fifth', 'fifths'], 6: ['sixth', 'sixths'], 7: ['seventh', 'sevenths'], 8: ['eighth', 'eighths'], 9: ['ninth', 'ninths'], 10: ['tenth', 'tenths'], 12: ['twelfth', 'twelfths'], 14: ['fourteenth', 'fourteenths'], 15: ['fifteenth', 'fifteenths'], 16: ['sixteenth', 'sixteenths'], 18: ['eighteenth', 'eighteenths'], 20: ['twentieth', 'twentieths'], 21: ['twenty-first', 'twenty-firsts'], 24: ['twenty-fourth', 'twenty-fourths'], 30: ['thirtieth', 'thirtieths'], 36: ['thirty-sixth', 'thirty-sixths'], 40: ['fortieth', 'fortieths'] };
 export function fracWords(w, n, d) {
   const part = ORD[d] ? `${n} ${ORD[d][Number(n) === 1 ? 0 : 1]}` : `${n} over ${d}`;
   return w ? `${w} and ${part}` : part;

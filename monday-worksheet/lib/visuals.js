@@ -1,7 +1,7 @@
 // Teaching visuals for the Monday worksheet. Every function returns an HTML/SVG string and takes a
 // `stage` (how many steps have been revealed), so the Learn page and the homework help draw the same
 // picture for the same step. All geometry is computed from the numbers: nothing is hand-drawn.
-import { gcd, lcm, factors, factorPairs, mixedOf, parseDec, decStr } from './mathlib.js';
+import { gcd, lcm, factors, factorPairs, mixedOf, parseDec, decStr, mulDecStr } from './mathlib.js';
 import { fmt } from './richtext.js';
 
 export const COLORS = { a: '#2f6fe0', b: '#e8710a', cut: '#c0185b', mark: '#0b7a5a', ink: '#1d2433' };
@@ -278,5 +278,88 @@ export function addFracVisual(a, b, c, d, stage) {
   let h = barsSVG(rows, `The shaded parts from both fractions combined: ${S} parts of size 1 over ${L}, filling ${wholes} whole${wholes > 1 ? 's' : ''}${rem ? ` with ${rem} parts in the last one` : ''}.`);
   h += legend(`from {${a}/${b}} = {${a2}/${L}}`, `from {${c}/${d}} = {${c2}/${L}}`);
   if (stage >= 5) h += `<div class="calc calc-frac" role="group" aria-label="${a2} plus ${c2} equals ${S} over ${L}">${fmt(`{${a2}/${L}} + {${c2}/${L}}`)} <span class="eq">=</span> ${fmt(`{${S}/${L}}`)}</div>`;
+  return h;
+}
+
+/* ------------------------------------------------ Tuesday–Thursday: new visuals */
+
+/** Long division laid out in columns. `digits`/`moved` come from M.divDecLong. full=false shows only the set-up. */
+export function longDivLines(moved, B, full) {
+  const disp = [...moved], digitCols = disp.map((c, i) => (c === '.' ? -1 : i)).filter((i) => i >= 0);
+  const pre = ' '.repeat(String(B).length + 1);
+  let rem = 0, started = false;
+  const qrow = disp.map(() => ' '), rows = [];
+  digitCols.forEach((col, k) => {
+    const working = rem * 10 + Number(disp[col]), qd = Math.floor(working / B), prod = qd * B;
+    rem = working - prod;
+    const nextCol = digitCols[k + 1];
+    if (qd > 0 || started) {
+      started = true; qrow[col] = String(qd);
+      const t = '-' + prod;
+      rows.push({ t, end: col }, { t: '─'.repeat(t.length), end: col }, { t: String(nextCol !== undefined ? rem * 10 + Number(disp[nextCol]) : rem), end: nextCol !== undefined ? nextCol : col });
+    }
+  });
+  disp.forEach((c, i) => { if (c === '.') qrow[i] = '.'; });
+  // a zero before the point when the whole-number part is empty, like 0.3
+  const pi = disp.indexOf('.');
+  if (pi > 0 && qrow[pi - 1] === ' ') qrow[pi - 1] = '0';
+  const need = Math.max(0, ...rows.map((r) => r.t.length - 1 - r.end));
+  const pad = ' '.repeat(need);
+  const lines = [];
+  if (full) lines.push(pad + pre + qrow.join('').replace(/\s+$/, ''));
+  lines.push(pad + `${B})${moved}`);
+  if (full) rows.forEach((r) => lines.push(' '.repeat(need + pre.length + r.end + 1 - r.t.length) + r.t));
+  return lines;
+}
+export function longDivVisual(x, y, r, stage) {
+  const bp = y.includes('.') ? y.split('.')[1].length : 0;
+  if (stage === 1) return calc([`${y} ) ${x}`, '', `${y}: ${bp} decimal ${bp === 1 ? 'place' : 'places'}`, `→ point moves ${bp} right`], `${x} divided by ${y}. The divisor has ${bp} decimal places.`);
+  if (stage === 2) return calc([`${y} ) ${x}`, `  ↓ both points ${bp} right`, `${r.B} ) ${r.moved}`], `${x} divided by ${y} becomes ${r.moved} divided by ${r.B}`);
+  if (stage === 3) return calc(longDivLines(r.moved, r.B, false), `Set up long division: ${r.moved} divided by ${r.B}`);
+  if (stage >= 6) return calc([`${r.q} × ${y} = ${mulDecStr(r.q, y)}  ✓`], `${r.q} times ${y} equals ${x}`) + callout(`${x} ÷ ${y} = ${r.q}`);
+  let h = calc(longDivLines(r.moved, r.B, true), `Long division of ${r.moved} by ${r.B}, quotient ${r.q}`);
+  if (stage >= 5) h += callout(`${x} ÷ ${y} = ${r.q}`);
+  return h;
+}
+const plural0 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/** A mixed number drawn as whole boxes plus a fraction bar. */
+function mixedSvgBody(w, n, d, y, color) {
+  let s = '';
+  const bx = 10, box = 54, gap = 8, fw = 170;
+  for (let i = 0; i < w; i++) s += `<rect x="${bx + i * (box + gap)}" y="${y}" width="${box}" height="${box}" rx="8" fill="${color}" stroke="${COLORS.ink}" stroke-width="2.5"/><text x="${bx + i * (box + gap) + box / 2}" y="${y + 36}" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">1</text>`;
+  const fx = bx + w * (box + gap) + (w ? 6 : 0), pw = fw / d;
+  for (let k = 0; k < d; k++) s += `<rect x="${num(fx + k * pw)}" y="${y}" width="${num(pw)}" height="${box}" fill="${k < n ? color : '#fff'}" stroke="${COLORS.ink}" stroke-width="2.5"/>`;
+  return s;
+}
+export function mixedPair(m1, m2, sign) {
+  const W = 540, H = 190, a = m1, b = m2;
+  let s = `<svg class="viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${a.w} whole boxes and ${a.n} out of ${a.d} parts shaded, ${sign === '-' ? 'then take away' : 'plus'} ${b.w} whole boxes and ${b.n} out of ${b.d} parts shaded" xmlns="http://www.w3.org/2000/svg">`;
+  s += mixedSvgBody(a.w, a.n, a.d, 8, COLORS.a);
+  s += `<text x="${W / 2}" y="${H / 2 + 12}" text-anchor="middle" font-size="40" font-weight="800" fill="${COLORS.ink}">${sign === '-' ? '−' : '+'}</text>`;
+  s += mixedSvgBody(b.w, b.n, b.d, 126, COLORS.b);
+  return s + '</svg>';
+}
+
+/** Taking away shaded parts: one bar, some parts stay, some are taken away (hatched). */
+export function subTakeAway(a2, c2, L, stage) {
+  const D = a2 - c2;
+  const row = { label: { n: a2, d: L }, parts: L, fills: Array.from({ length: L }, (_, i) => (i < D ? 'a' : i < a2 ? 'b' : null)) };
+  if (stage >= 6) row.marks = [{ from: 0, count: D, label: D > 0 ? { n: D, d: L } : undefined }];
+  let h = barsSVG([row], `A bar cut into ${L} equal parts with ${a2} shaded. ${c2} of the shaded parts are taken away (hatched), leaving ${D} shaded parts.`);
+  h += legend(`stays: ${D} of ${L}`, `taken away: ${c2} of ${L}`);
+  h += `<div class="calc calc-frac" role="group" aria-label="${a2} minus ${c2} equals ${D}">${fmt(`{${a2}/${L}} − {${c2}/${L}}`)} <span class="eq">=</span> ${fmt(`{${D}/${L}}`)}</div>`;
+  return h;
+}
+
+/** Regrouping one whole into equal parts so there are enough to take away. */
+export function regroupPic(a2, c2, L) {
+  const rows = [
+    { label: { n: a2, d: L }, parts: L, fills: Array.from({ length: L }, (_, i) => (i < a2 ? 'a' : null)) },
+    { label: '1 whole', parts: L, fills: Array.from({ length: L }, () => 'b') }
+  ];
+  let h = barsSVG(rows, `The fraction bar has ${a2} of ${L} parts shaded. Under it, 1 whole traded in is also ${L} parts. Together that is ${a2 + L} parts, enough to take away ${c2}.`);
+  h += legend(`what we have: {${a2}/${L}}`, `1 whole traded in = {${L}/${L}}`);
+  h += callout(`{${a2}/${L}} + {${L}/${L}} = {${a2 + L}/${L}}`);
   return h;
 }

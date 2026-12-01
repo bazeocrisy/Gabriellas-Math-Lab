@@ -274,3 +274,11 @@ a { color: var(--brand); }
 @media (max-width: 560px) { .top-nav { gap: 4px; } .top-nav a { padding: 8px 10px; font-size: .95rem; } }
 
 .help-note-soft { color: var(--muted, #52607a); font-weight: 600; font-size: 0.95rem; }
+
+.pnote { margin: 6px 0 0; padding: 8px 12px; border-radius: 10px; background: #fff6d6; border: 2px solid #e0a800; font-weight: 700; font-size: .95rem; }
+.day-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 14px; background: #eef1fb; border-bottom: 2px solid #c9d1ee; justify-content: center; }
+.day-bar a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px; border: 2px solid #2c3fb8; color: #2c3fb8; background: #fff; font-weight: 800; text-decoration: none; }
+.day-bar a[aria-current="page"] { background: #2c3fb8; color: #fff; }
+
+.pcard, .pcard > *, .help, .help-body, .hstep, .hsec, .viz-box, .calc, .example, .callout { min-width: 0; max-width: 100%; }
+.calc pre { max-width: 100%; box-sizing: border-box; }

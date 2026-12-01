@@ -1,7 +1,8 @@
 // Saved progress for the Monday worksheet. One small JSON record in this browser only.
 // Reading is defensive: anything unexpected is dropped, and a record that cannot be parsed is kept
 // under a ":corrupt" key instead of being silently overwritten.
-export const KEY = 'gml:monday-worksheet:v1';
+export const keyFor = (day = 'monday') => `gml:${day}-worksheet:v1`;
+export const KEY = keyFor('monday');
 
 export const blank = () => ({ version: 1, learn: { current: 'gcf', steps: {}, tries: {} }, hw: { answers: {}, results: {}, help: {}, feedback: {}, last: null } });
 
@@ -34,7 +35,8 @@ export function sanitize(raw, skillIds, problemIds) {
   return s;
 }
 
-export function load(storage, skillIds, problemIds) {
+export function load(storage, skillIds, problemIds, day = 'monday') {
+  const KEY = keyFor(day);
   let raw;
   try { raw = storage.getItem(KEY); } catch { return { state: blank(), canSave: false, recovered: false }; }
   if (!raw) return { state: blank(), canSave: true, recovered: false };
@@ -44,6 +46,6 @@ export function load(storage, skillIds, problemIds) {
     return { state: blank(), canSave: true, recovered: true };
   }
 }
-export function save(storage, state) {
-  try { storage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; }
+export function save(storage, state, day = 'monday') {
+  try { storage.setItem(keyFor(day), JSON.stringify(state)); return true; } catch { return false; }
 }

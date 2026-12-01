@@ -1,4 +1,4 @@
-// Exact arithmetic for the Monday worksheet. Integers only: no floating point is used for any answer.
+// Exact arithmetic for the weekly review worksheets. Integers only: no floating point is used for any answer.
 
 export const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; };
 export const lcm = (a, b) => (a / gcd(a, b)) * b;
@@ -47,3 +47,22 @@ export function cmpDecStr(x, y) {
 }
 /** Digits with leading and trailing zeros removed: used to tell "right digits, wrong place". */
 export const sigDigits = (s) => String(s).replace(/[^0-9]/g, '').replace(/^0+/, '').replace(/0+$/, '');
+
+/**
+ * Exact decimal division the way it is taught: move both decimal points until the divisor is whole,
+ * then divide digit by digit. Returns null unless the digits divide out exactly (no extra zeros needed).
+ * { shift, B, digits: dividend digits as a string, pt: decimals in the moved dividend, q: quotient string, qDigits }
+ */
+export function divDecLong(x, y) {
+  const a = parseDec(x), b = parseDec(y);
+  if (!a || !b || b.n === 0) return null;
+  const shift = b.places;
+  let D = a.n, pt = a.places - shift;
+  if (pt < 0) { D *= 10 ** -pt; pt = 0; }
+  const B = b.n;
+  let rem = 0, qd = '';
+  for (const ch of String(D)) { rem = rem * 10 + Number(ch); qd += Math.floor(rem / B); rem %= B; }
+  if (rem !== 0) return null;
+  const digits = String(D), qn = Number(qd);
+  return { shift, B, digits, pt, qn, q: trimDec(decStr(qn, pt)), moved: decStr(D, pt) };
+}
