@@ -282,3 +282,12 @@ a { color: var(--brand); }
 
 .pcard, .pcard > *, .help, .help-body, .hstep, .hsec, .viz-box, .calc, .example, .callout { min-width: 0; max-width: 100%; }
 .calc pre { max-width: 100%; box-sizing: border-box; }
+
+.why-slot { margin: 8px 0 0; }
+.why-btn { min-height: 48px; }
+.diag { margin-top: 10px; background: #fffaf0; border: 2px solid #e0a800; border-radius: 14px; padding: 12px 16px 14px; }
+.diag h4 { margin: .7em 0 .2em; font-size: 1rem; color: var(--nn-ink, #1d2433); }
+.diag h4:first-child { margin-top: 0; }
+.diag p { margin: .2em 0 .4em; }
+.diag-ans { font-size: 1.3rem; font-weight: 800; }
+.diag-end { font-weight: 700; margin-top: .8em; }

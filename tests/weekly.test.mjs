@@ -89,3 +89,32 @@ test('try-it answers for the new skills are accepted', () => {
   const ok = { tuesday: { subfrac: { num: '1', den: '6' }, decdiv: { value: '21' }, cmpfrac: { value: '>' } }, wednesday: { addmixed: { whole: '3', num: '3', den: '4' }, addfrac: { num: '2', den: '3' }, decdiv: { value: '0.7' } }, thursday: { submixed: { whole: '1', num: '5', den: '6' }, decdiv: { value: '8.6' } } };
   for (const [d, m] of Object.entries(ok)) for (const [id, inp] of Object.entries(m)) { const s = DAYS[d].skills.find((x) => x.id === id); assert.equal(grade(s.trySpec(), inp).status, 'correct', `${d} ${id}`); }
 });
+
+import { diagnose } from '../monday-worksheet/lib/diagnose.js';
+test('"Why was my answer wrong?" explains typical mistakes for every problem and never hands over the answer', () => {
+  for (const [day, D] of Object.entries(DAYS)) {
+    D.problems.forEach((p) => {
+      const t = p.spec.value, wrongs = [];
+      if (p.spec.kind === 'compare') wrongs.push({ value: t === '<' ? '>' : '<' });
+      else if (p.spec.kind === 'number') { wrongs.push({ value: '7' }); const d = String(t); wrongs.push({ value: d.includes('.') ? d.replace('.', '') : d + '0' }); wrongs.push({ value: M.trimDec(M.decStr(Number(d.replace('.', '')) * 10, 1)) }); }
+      else { wrongs.push({ num: '1', den: '7' }); wrongs.push({ whole: '1', num: '1', den: '2' }); wrongs.push({ num: '3', den: '4' }); }
+      for (const w of wrongs) {
+        const d = diagnose(p, w);
+        assert.ok(Array.isArray(d.what) && d.what.length >= 1, `${day} #${p.id}`);
+        const text = [d.answer, ...d.what, d.check || ''].join(' ');
+        assert.doesNotMatch(text, /undefined|NaN|Infinity|\[object/, `${day} #${p.id} ${JSON.stringify(w)}`);
+        fmt(text);                                                         // markup must resolve
+        const same = p.spec.kind === 'number' && M.sigDigits(w.value) === M.sigDigits(t);
+        if (p.spec.kind === 'number' && String(t).length >= 3 && !same) assert.ok(!d.what.join(' ').includes(String(t)), `${day} #${p.id} states the answer`);
+      }
+    });
+  }
+  // specific, accurate explanations
+  const tue = DAYS.tuesday.problems;
+  assert.match(diagnose(tue[1], { value: '2.494' }).what[0], /decimal point is in the wrong place/);
+  assert.match(diagnose(tue[0], { value: '2' }).what[0], /not the greatest/);
+  assert.match(diagnose(tue[7], { num: '1', den: '5' }).what[0], /subtracted the tops and also subtracted the bottoms/);
+  assert.match(diagnose(DAYS.wednesday.problems[7], { num: '3', den: '8' }).what[0], /added the tops and also added the bottoms/);
+  assert.match(diagnose(tue[5], { value: '<' }).what[0], /first differ in the tenths place: 3 and 0/);
+  assert.match(diagnose(tue[2], { num: '2', den: '10' }).what[0], /not in simplest form/);
+});

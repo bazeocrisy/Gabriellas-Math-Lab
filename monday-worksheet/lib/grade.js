@@ -26,7 +26,7 @@ function gradeNumber(spec, input) {
   return { status: 'wrong', msg: spec.generic || 'Not yet. Try again, or tap the ? for a hint.' };
 }
 
-function readFraction(input) {
+export function readFraction(input) {
   const W = String(input.whole ?? '').trim(), N = String(input.num ?? '').trim(), D = String(input.den ?? '').trim();
   if (!W && !N && !D) return { status: 'empty', msg: 'Type your answer in the box first.' };
   if ((N || D) && !(N && D)) return { status: 'invalid', msg: 'Fill in both the top number and the bottom number of the fraction.' };

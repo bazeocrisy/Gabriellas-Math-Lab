@@ -1,6 +1,7 @@
 // Weekly Math Review (one page set per day): a Learn page and a Homework page with step-by-step help.
 import { SKILLS, PROBLEMS, skillById, problemById, DAY, DAY_KEY } from './lib/content.js';
 import { grade } from './lib/grade.js';
+import { diagnose } from './lib/diagnose.js';
 import { fmt, speech, GLOSSARY } from './lib/richtext.js';
 import * as store from './lib/storage.js';
 
@@ -234,6 +235,7 @@ function cardHtml(p) {
     <p class="pstatus"><span class="chip chip-${st.cls}" data-status>${st.label}</span></p>${p.note ? `<p class="pnote">${esc(p.note)}</p>` : ''}
     <div class="answer-row" data-widget>${widgetHtml(p.widget, uid, saved, noWhole)}<button type="button" class="btn btn-primary btn-big" data-act="check">Check Answer</button></div>
     <div class="feedback" data-feedback role="status" aria-live="polite">${feedbackHtml(state.hw.feedback[p.id], modeNote(p.id))}</div>
+    <div class="why-slot" data-why>${whyHtml(p.id)}</div>
     <section class="help" id="help-${p.id}" aria-label="Help for problem ${p.id}"${h.open ? '' : ' hidden'}>${h.open ? helpHtml(p) : ''}</section>
   </article>`;
 }
@@ -268,6 +270,25 @@ function helpHtml(p) {
   s += `</div><p class="help-close"><button type="button" class="btn btn-link" data-help-act="close">Close help</button></p>`;
   return s;
 }
+/* ----------------------------------------------- "Why was my answer wrong?" */
+const whyOpen = new Set();
+function whyHtml(id) {
+  const fb = state.hw.feedback[id];
+  if (!fb || !['wrong', 'almost'].includes(fb.status)) return '';
+  const open = whyOpen.has(id);
+  let s = `<button type="button" class="btn why-btn" data-act="why-wrong" aria-expanded="${open}" aria-controls="why-${id}">${open ? 'Hide the explanation' : 'Why was my answer wrong?'}</button>`;
+  if (!open) return s;
+  const p = problemById(id), d = diagnose(p, state.hw.answers[id] || {}), plan = planOf(p);
+  s += `<section class="diag" id="why-${id}" aria-label="Why my answer to problem ${id} was not right"><h4>Your answer</h4><p class="diag-ans">${fmt(d.answer || '—')}</p><h4>What went wrong</h4>${d.what.map((w) => `<p>${fmt(w)}</p>`).join('')}`;
+  if (d.check) s += `<h4>Check it yourself</h4><p>${fmt(d.check)}</p>`;
+  const i = d.step ? plan.steps.findIndex((st) => d.step.test(st.title)) : -1;
+  if (i >= 0 && i + 1 <= plan.hintCount) { const st = plan.steps[i]; s += `<h4>Look at this step</h4><section class="hstep"><h4><span class="hs-num">Step ${i + 1}</span> ${esc(st.title)}</h4><p>${fmt(st.text)}</p><div class="viz-box">${plan.visual(i + 1)}</div></section>`; }
+  else if (i >= 0) s += `<h4>Where to look</h4><p>Look at the step called “${esc(plan.steps[i].title)}”. Tap the <b>?</b> for hints on it.</p>`;
+  s += `<p class="diag-end">Fix it, then tap <b>Check Answer</b> again.</p></section>`;
+  return s;
+}
+function renderWhy(id) { const slot = $(`#problem-${id} [data-why]`); if (slot) slot.innerHTML = whyHtml(id); }
+
 function renderHelp(id, focusAct) {
   const card = $(`#problem-${id}`), p = problemById(id), h = helpOf(id), panel = $('.help', card), tog = $('[data-help-toggle]', card);
   panel.hidden = !h.open; tog.setAttribute('aria-expanded', String(h.open));
@@ -312,6 +333,7 @@ function checkHomework(id) {
   state.hw.last = id;
   persist();
   $('[data-feedback]', card).innerHTML = feedbackHtml(state.hw.feedback[id], modeNote(id));
+  whyOpen.delete(id); renderWhy(id);
   refreshStatus(id);
   announce(res.status === 'correct' ? 'Correct.' : res.status === 'almost' ? 'Almost.' : 'Not yet.');
 }
@@ -353,6 +375,7 @@ app.addEventListener('click', (e) => {
   if (t.dataset.helpAct === 'review') { state.hw.last = Number(card.dataset.id); persist(); return; }
   switch (t.dataset.act) {
     case 'check': checkHomework(Number(card.dataset.id)); break;
+    case 'why-wrong': { const id = Number(card.dataset.id); if (whyOpen.has(id)) whyOpen.delete(id); else { whyOpen.add(id); const r = resultOf(id); r.hinted = true; persist(); refreshStatus(id); } renderWhy(id); const b2 = $(`#problem-${id} [data-act=why-wrong]`); if (b2) b2.focus(); break; }
     case 'reset-ask': $('#resetSlot').innerHTML = '<span class="reset-ask">Clear all my homework answers and progress? <button type="button" class="btn btn-danger" data-act="reset-yes">Yes, start over</button> <button type="button" class="btn" data-act="reset-no">Keep my work</button></span>'; $('[data-act="reset-no"]').focus(); break;
     case 'reset-no': $('#resetSlot').innerHTML = `<button type="button" class="btn btn-link" data-act="reset-ask">Start ${L}’s homework over</button>`; $('[data-act="reset-ask"]').focus(); break;
     case 'reset-yes': state.hw = store.blank().hw; persist(); renderHomework(); $('#page-title').focus(); announce('Homework cleared.'); break;

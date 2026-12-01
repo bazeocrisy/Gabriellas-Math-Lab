@@ -78,6 +78,29 @@ try {
     if (day === 'thursday') check('thursday: stand-in problem is flagged for the grown-up', await v(`document.querySelector('#problem-6 .pnote').textContent.includes('stand-in')`));
     check(`${day}: no console errors`, b.errors.length === 0 && server.missing.length === 0);
   }
+  // "Why was my answer wrong?"
+  {
+    const url = server.origin + BASE + 'tuesday-worksheet/';
+    await b.load(url); await b.js('localStorage.clear()'); await b.load(url); await b.hash('/homework'); await b.wait(100);
+    check('no "Why was my answer wrong?" button before a wrong answer', await v(`!document.querySelector('#problem-2 [data-act=why-wrong]')`));
+    await answer(2, { value: '2.494' }); await click('#problem-2 [data-act=check]');
+    check('wrong answer offers the optional "Why was my answer wrong?" button, closed at first', await v(`(()=>{const x=document.querySelector('#problem-2 [data-act=why-wrong]');return !!x&&x.getAttribute('aria-expanded')==='false'&&!document.querySelector('#problem-2 .diag')})()`));
+    await click('#problem-2 [data-act=why-wrong]');
+    check('explanation names the mistake, shows her answer and a self-check, and a step with a picture', await v(`(()=>{const d=document.querySelector('#problem-2 .diag');return !!d&&d.textContent.includes('decimal point is in the wrong place')&&d.textContent.includes('2.494')&&d.textContent.includes('Check it yourself')&&!!d.querySelector('.hstep .viz-box')&&!/24\\.94/.test(d.textContent)})()`));
+    check('opening the explanation counts as using help, not independent work', await v(`document.querySelector('#problem-2 .chip').textContent!=='✓ On my own'&&!document.querySelector('#problem-2 .chip').textContent.includes('Solution')`));
+    await answer(1, { value: '2' }); await click('#problem-1 [data-act=check]'); await click('#problem-1 [data-act=why-wrong]');
+    check('GCF: says it is a common factor but not the greatest, without giving the answer', await v(`(()=>{const d=document.querySelector('#problem-1 .diag').textContent;return d.includes('not the greatest')&&!/greatest common factor of 16 and 28 is 4/i.test(d)})()`));
+    await b.reload();
+    check('after a refresh the button is still there for wrong answers', await v(`!!document.querySelector('#problem-2 [data-act=why-wrong]')&&!document.querySelector('#problem-2 .diag')`));
+    await answer(2, { value: '24.94' }); await click('#problem-2 [data-act=check]');
+    check('a correct answer removes the button and counts as "with hints" because help was used', await v(`!document.querySelector('#problem-2 [data-act=why-wrong]')&&document.querySelector('#problem-2 .chip').textContent==='✓ With hints'`));
+    for (const w of [320, 390, 1280]) {
+      await b.viewport(w, 800, w < 1024); await b.hash('/homework'); await b.wait(60);
+      await b.js(`const c=document.querySelector('#problem-1'); if(!c.querySelector('.diag')) c.querySelector('[data-act=why-wrong]').click()`);
+      check(`${w}px: explanation open without sideways scrolling`, await v(`document.documentElement.scrollWidth-document.documentElement.clientWidth<=0`));
+    }
+    check('no console errors from the explanation panel', b.errors.length === 0);
+  }
   // layout sweep on the new content
   for (const [w, h, mob] of [[320, 640, true], [390, 844, true], [768, 1024, true], [1280, 900, false]]) {
     await b.viewport(w, h, mob);
