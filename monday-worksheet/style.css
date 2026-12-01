@@ -255,8 +255,8 @@ a { color: var(--brand); }
 .viz-key .chip { font-size: 1rem; }
 .pv { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; text-align: center; }
 .pv caption { font-weight: 700; padding: 0 0 6px; }
-.pv th { font-size: clamp(.7rem, 2.6vw, .9rem); font-weight: 800; color: var(--nn-ink); padding: 4px 0; overflow-wrap: anywhere; line-height: 1.15; }
-.pv .pv-rowh { width: 24%; text-align: left; font-size: clamp(1rem, 4vw, 1.3rem); }
+.pv th { font-size: clamp(.62rem, 2.5vw, .9rem); font-weight: 800; color: var(--nn-ink); padding: 4px 0; overflow-wrap: normal; word-break: keep-all; letter-spacing: -.01em; line-height: 1.15; }
+.pv .pv-rowh { width: 20%; text-align: left; font-size: clamp(1rem, 4vw, 1.3rem); }
 .pv .pv-dot { width: 14px; padding: 0; font-size: 1.8rem; font-weight: 800; }
 .pv td { height: 58px; font-size: clamp(1.4rem, 6vw, 2rem); font-weight: 800; background: #f3f6ff; border: 2px solid #b8c3e0; border-radius: 10px; }
 .pv td.pv-dot { background: none; border: 0; }
@@ -272,3 +272,5 @@ a { color: var(--brand); }
 
 @media print { .site-header, .site-footer, .btn, .help-btn { display: none !important; } }
 @media (max-width: 560px) { .top-nav { gap: 4px; } .top-nav a { padding: 8px 10px; font-size: .95rem; } }
+
+.help-note-soft { color: var(--muted, #52607a); font-weight: 600; font-size: 0.95rem; }

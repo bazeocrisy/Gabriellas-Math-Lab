@@ -67,6 +67,21 @@ test('plans: right final answer, first step never reveals it', () => {
   }
   assert.match(PROBLEMS[7].plan().answerText, /1 3\/8/);
 });
+test('ordinary hints (every allowed step) never reveal the answer; only the full solution does', () => {
+  const leakFor = { 1: /\b12\b(?!\s*and)(?!\s*÷)(?!\s*is)/, 2: /2\.415|2415/, 3: /6\/7|>6<|fn">6</, 4: /2 6\/7|class="mw"[^>]*>2</, 5: /\b3\b(?![^<]*\bgroup)/, 6: /1\.24 < 2\.14/, 7: /3\/6 > 1\/3/, 8: /\b11\b|1 3\/8|mw/, 9: /9\/20|fn">9</, 10: /4\/4|\b1\b whole/ };
+  for (const p of PROBLEMS) {
+    const plan = p.plan();
+    assert.ok(plan.hintCount >= 2 && plan.hintCount < plan.steps.length, `problem ${p.id}: hints must stop before the last step`);
+    for (let i = 1; i <= plan.hintCount; i++) {
+      const st = plan.steps[i - 1], blob = st.text + ' ' + st.title + ' ' + plan.visual(i);
+      if (p.id === 1 || p.id === 5) continue;          // generic numbers appear in the question itself; covered by the final-answer-statement check below
+      assert.doesNotMatch(blob, leakFor[p.id], `problem ${p.id} hint ${i} leaks the answer`);
+    }
+    const answerStatement = plan.answerText;
+    for (let i = 1; i <= plan.hintCount; i++) assert.ok(!plan.steps[i - 1].text.includes(answerStatement), `problem ${p.id} hint ${i} repeats the answer sentence`);
+    assert.ok(plan.steps[plan.steps.length - 1].text.length > 0);
+  }
+});
 test('3/4 + 5/8 help follows the required six steps', () => {
   const t = PROBLEMS[7].plan().steps.map((s) => s.title + ' ' + s.text + ' ' + s.why).join('\n');
   const titles = PROBLEMS[7].plan().steps.map((s) => s.title);

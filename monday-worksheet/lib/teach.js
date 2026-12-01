@@ -13,7 +13,7 @@ const sym2word = { '<': 'less than', '>': 'greater than', '=': 'equal to' };
 export function gcfPlan(a, b) {
   const g = M.gcd(a, b), common = M.factors(a).filter((x) => M.factors(b).includes(x));
   return {
-    kind: 'gcf', last: 5,
+    kind: 'gcf', hintCount: 4, last: 5,
     answerText: `The greatest common factor of ${a} and ${b} is ${g}.`,
     steps: [
       { title: `List the factor pairs of ${a}`, text: `A [[factor]] pair is two numbers that multiply to make ${a}. Start with 1 × ${a}, then try 2, 3, 4 and so on.`, why: `Every factor of ${a} belongs to a pair, so listing pairs makes sure you do not miss one.` },
@@ -32,12 +32,13 @@ export function decMulPlan(x, y) {
   const rx = Math.floor((2 * A.n + 10 ** A.places) / (2 * 10 ** A.places)), est = M.mulDecStr(String(rx), y);
   const w = Math.max(x.length, y.length, 5);
   return {
-    kind: 'decMul', last: 6, answer: ans,
+    kind: 'decMul', hintCount: 3, last: 7, answer: ans,
     answerText: `${x} × ${y} = ${ans}`,
     steps: [
       { title: 'Look at the place value', text: `Count the [[decimal places]] in each number: ${x} has ${A.places} and ${y} has ${B.places}.`, why: 'The decimal places tell us where the decimal point will go at the end.' },
       { title: 'Set up as whole numbers', text: `Ignore the decimal points for now. Multiply ${A.n} × ${B.n} like whole numbers.`, why: `${x} is ${A.n} ${['', 'tenths', 'hundredths', 'thousandths'][A.places] || 'parts'} and ${y} is ${B.n} ${['', 'tenths', 'hundredths', 'thousandths'][B.places] || 'parts'}. First count the pieces, then decide how big the pieces are.` },
-      { title: 'Multiply the whole numbers', text: `Multiply ${A.n} by each digit of ${B.n}, then add the partial products. ${A.n} × ${B.n} = ${prod}.`, why: 'Each row is one small multiplication. Adding the rows gives the whole-number [[product]].' },
+      { title: 'Multiply by each digit', text: `Multiply ${A.n} by each digit of ${B.n}, one row at a time. Write each row under the line.`, why: 'Each row is one small multiplication. Doing them one at a time keeps the work easy.' },
+      { title: 'Add the rows', text: `Add the rows to get the whole-number [[product]]: ${A.n} × ${B.n} = ${prod}.`, why: 'Adding the rows gives the whole-number product. The decimal point comes later.' },
       { title: 'Count the decimal places', text: `${A.places} + ${B.places} = ${P}, so the answer needs ${P} decimal places.`, why: 'Multiplying makes the pieces smaller (tenths times hundredths gives thousandths), so the number of decimal places adds up.' },
       { title: 'Place the decimal point', text: `Start at the right end of ${prod}. Move left ${P} places and put the decimal point there: ${ans}.`, why: `The ${P} places show the size of the pieces. If there are not enough digits, write zeros in front.` },
       { title: 'Check with an estimate', text: `${x} is close to ${rx}, and ${rx} × ${y} = ${est}. Our answer ${ans} is close to ${est}, so it makes sense.`, why: 'An estimate catches decimal-point mistakes. An answer ten times too big or too small would not be close.' }
@@ -45,9 +46,10 @@ export function decMulPlan(x, y) {
     visual: (k) => {
       if (k === 1) return V.pvChart([x, y]);
       if (k === 2) return V.columnMult(A.n, B.n, false);
-      if (k === 3) return V.columnMult(A.n, B.n, true);
-      if (k === 4) return V.calc([`${x.padEnd(w)}  → ${plural(A.places, 'decimal place')}`, `${y.padEnd(w)}  → ${plural(B.places, 'decimal place')}`, '─'.repeat(w + 22), `${'total'.padEnd(w)}  → ${plural(P, 'decimal place')}`, '', `${prod}  → count ${P} from the right`], `${x} has ${A.places} decimal places, ${y} has ${B.places}, total ${P}`);
-      if (k === 5) return V.pvChart([ans]) + V.callout(`${x} × ${y} = ${ans}`);
+      if (k === 3) return V.columnMult(A.n, B.n, 'rows');
+      if (k === 4) return V.columnMult(A.n, B.n, true);
+      if (k === 5) return V.calc([`${x.padEnd(w)}  → ${plural(A.places, 'decimal place')}`, `${y.padEnd(w)}  → ${plural(B.places, 'decimal place')}`, '─'.repeat(w + 22), `${'total'.padEnd(w)}  → ${plural(P, 'decimal place')}`, '', `${prod}  → count ${P} from the right`], `${x} has ${A.places} decimal places, ${y} has ${B.places}, total ${P}`);
+      if (k === 6) return V.pvChart([ans]) + V.callout(`${x} × ${y} = ${ans}`);
       return V.calc([`${x} is about ${rx}`, `${rx} × ${y} = ${est}`, `${ans} is close to ${est}  ✓`], `estimate: ${rx} times ${y} is ${est}`) + V.callout(`${x} × ${y} = ${ans}`);
     }
   };
@@ -57,11 +59,11 @@ export function decMulPlan(x, y) {
 export function simplifyPlan(n, d) {
   const g = M.gcd(n, d), n2 = n / g, d2 = d / g;
   return {
-    kind: 'simplify', last: 5, answer: `${n2}/${d2}`,
+    kind: 'simplify', hintCount: 2, last: 5, answer: `${n2}/${d2}`,
     answerText: `{${n}/${d}} simplified is {${n2}/${d2}}.`,
     steps: [
       { title: 'Picture the fraction', text: `{${n}/${d}} means ${n} out of ${d} equal parts. Here is ${n} of ${d} parts shaded.`, why: 'A bar lets us see the amount, so we can check that it stays the same.' },
-      { title: 'Find the greatest common factor', text: `The [[greatest common factor]] of ${n} and ${d} is ${g}. So we can group the parts in sets of ${g}.`, why: `${g} is the biggest number that divides both the top and the bottom evenly, so it makes the biggest groups.` },
+      { title: 'Find the greatest common factor', text: `The [[greatest common factor]] of ${n} and ${d} is ${g}. So we can group the parts in sets of ${g}. Next, try dividing the top and the bottom by ${g}.`, why: `${g} is the biggest number that divides both the top and the bottom evenly, so it makes the biggest groups.` },
       { title: 'Join each group into one bigger part', text: `Each group of ${g} small parts becomes 1 bigger part. Now the bar has ${d2} parts and ${n2} are shaded.`, why: 'Joining parts does not change how much is shaded. Both bars are the same length, so it is the same amount.' },
       { title: `Divide the top and the bottom by ${g}`, text: `${n} ÷ ${g} = ${n2} and ${d} ÷ ${g} = ${d2}. So {${n}/${d}} = {${n2}/${d2}}.`, why: 'Dividing the top and the bottom by the same number makes [[equivalent fractions]]: the fraction names the same amount.' },
       { title: 'Check that it is in simplest form', text: `${n2} and ${d2} share no factor except 1, so {${n2}/${d2}} is in [[simplest form]].`, why: 'If they still shared a factor, you could group the parts again.' }
@@ -74,7 +76,7 @@ export function simplifyPlan(n, d) {
 export function improperPlan(n, d) {
   const { whole, num: rem } = M.mixedOf(n, d);
   return {
-    kind: 'improper', last: 5, answer: `${whole} ${rem}/${d}`,
+    kind: 'improper', hintCount: 2, last: 5, answer: `${whole} ${rem}/${d}`,
     answerText: `{${n}/${d}} = {${whole} ${rem}/${d}}`,
     steps: [
       { title: 'Picture the pieces', text: `{${n}/${d}} means ${n} pieces, and each piece is {1/${d}} of a whole.`, why: 'The top number counts the pieces. The bottom number tells how big each piece is.' },
@@ -92,18 +94,18 @@ export function decDivPlan(x, y) {
   const r = M.divDecWhole(x, y), { A, B, q, scale } = r, unit = ['', 'tenth', 'hundredth', 'thousandth'][String(scale).length - 1] || 'part';
   const check = M.mulDecStr(String(q), y);
   return {
-    kind: 'decDiv', last: 5, answer: String(q),
+    kind: 'decDiv', hintCount: 3, last: 5, answer: String(q),
     answerText: `${x} ÷ ${y} = ${q}`,
     steps: [
       { title: `Picture ${x}`, text: `Each small square is one ${unit}. ${x} is ${A} squares.`, why: 'Dividing asks: how many equal groups fit? First we look at the amount we are dividing.' },
-      { title: `Make equal groups of ${y}`, text: `${y} is ${B} squares. How many equal groups of ${B} squares fit into ${A} squares? There are ${q}.`, why: 'Division finds how many groups of the [[divisor]] fit into the [[dividend]]. The answer is the [[quotient]].' },
+      { title: `Make equal groups of ${y}`, text: `${y} is ${B} squares. Put the ${A} squares into equal groups of ${B}. How many groups fit? Count them.`, why: 'Division finds how many groups of the [[divisor]] fit into the [[dividend]]. The answer is the [[quotient]].' },
       { title: 'Scale both numbers by the same amount', text: `Multiply both ${x} and ${y} by ${scale}. Now they are whole numbers: ${A} ÷ ${B}. The groups look exactly the same.`, why: `Making the total and the group size ${scale} times bigger keeps the number of groups the same. Think: 6 ÷ 2 = 3 and 60 ÷ 20 = 3.` },
       { title: 'Divide the whole numbers', text: `${A} ÷ ${B} = ${q}. So ${x} ÷ ${y} = ${q}.`, why: 'Scaling does not change the quotient, so the whole-number answer is the answer to the decimal problem.' },
       { title: 'Check by multiplying', text: `${q} × ${y} = ${check}, and that is ${x}. It checks out.`, why: 'Multiplying undoes dividing: number of groups × size of each group = the total.' }
     ],
     visual: (k) => {
       if (k === 1) return V.groupsVisual(A, B, 1);
-      let h = V.groupsVisual(A, B, 2);
+      let h = V.groupsVisual(A, B, 2, k >= 4);
       if (k >= 3) h += V.calc([`${x} ÷ ${y}`, `   ↓ × ${scale}   ↓ × ${scale}`, `${A} ÷ ${B}`], `${x} divided by ${y} becomes ${A} divided by ${B} after multiplying both by ${scale}`);
       if (k >= 4) h += V.callout(`${A} ÷ ${B} = ${q}, so ${x} ÷ ${y} = ${q}`);
       if (k >= 5) h += V.calc([`${q} × ${y} = ${check}  ✓`], `${q} times ${y} equals ${check}`);
@@ -117,7 +119,7 @@ export function cmpDecPlan(x, y) {
   const info = V.cmpDecInfo(x, y), sym = M.cmpDecStr(x, y);
   const same = info.names.slice(0, Math.max(info.first, 0)), diffName = info.names[info.first];
   return {
-    kind: 'cmpDec', last: 4, answer: sym,
+    kind: 'cmpDec', hintCount: 3, last: 4, answer: sym,
     answerText: `${x} ${sym} ${y}`,
     steps: [
       { title: 'Line up the decimal points', text: `Write both numbers in a place-value chart with the decimal points lined up.${info.zerosAdded ? ' Add a zero at the end of the shorter number so both have the same places. That does not change its value.' : ''}`, why: 'Digits in the same column have the same [[place value]], so we can compare them fairly.' },
@@ -134,7 +136,7 @@ export function cmpFracPlan(a, b, c, d) {
   const L = M.lcm(b, d), a2 = (a * L) / b, c2 = (c * L) / d, sym = a2 < c2 ? '<' : a2 > c2 ? '>' : '=';
   const split = (den, who) => (den === L ? `The ${who} bar already has ${L} parts.` : `In the ${who} bar, each {1/${den}} splits into ${L / den} equal parts.`);
   return {
-    kind: 'cmpFrac', last: 5, answer: sym,
+    kind: 'cmpFrac', hintCount: 3, last: 5, answer: sym,
     answerText: `{${a}/${b}} ${sym} {${c}/${d}}`,
     steps: [
       { title: 'Draw both fractions as bars', text: `Draw {${a}/${b}} and {${c}/${d}} as bars of the same length.`, why: 'To compare fairly, both fractions must be pieces of the same-size whole.' },
@@ -168,7 +170,7 @@ export function addFracPlan(a, b, c, d) {
     final = `${S}/${L}`; finalText = `{${a}/${b}} + {${c}/${d}} = {${S}/${L}}`;
   }
   return {
-    kind: 'addFrac', last: 6, answer: final, answerText: finalText,
+    kind: 'addFrac', hintCount: 4, last: 6, answer: final, answerText: finalText,
     steps: [
       { title: 'Show each fraction on its own whole', text: `Draw one whole for {${a}/${b}} and one whole for {${c}/${d}}. The two wholes are the same size.`, why: 'We can only add amounts that are measured against same-size wholes.' },
       { title: 'Notice the parts are different sizes', text: `The first whole is cut into ${b} equal parts and the second into ${d}. ${cap(partName(b))} and ${cap(partName(d))} are different sizes, so we cannot add them yet.`, why: `You can only add pieces that are the same size, like 3 apples + 2 apples. 1 ${partNameOne(b)} + 1 ${partNameOne(d)} is not 2 of anything.` },

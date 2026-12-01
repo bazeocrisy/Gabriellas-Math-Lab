@@ -242,18 +242,19 @@ function modeNote(id) {
 }
 
 function helpHtml(p) {
-  const h = helpOf(p.id), plan = planOf(p), n = plan.steps.length, k = Math.min(h.steps, n), r = state.hw.results[p.id] || {};
+  const h = helpOf(p.id), plan = planOf(p), r = state.hw.results[p.id] || {};
+  const hc = plan.hintCount, n = r.solutionViewed ? plan.steps.length : hc, k = r.solutionViewed ? n : Math.min(h.steps, hc);
   const btn = (act, label, extra = '') => `<button type="button" class="btn help-act" data-help-act="${act}"${extra}>${label}</button>`;
-  const nextIsLast = k === n - 1;
   let s = `<div class="help-actions" role="group" aria-label="Help choices for problem ${p.id}">
       ${btn('meaning', 'What does this mean?', ` aria-expanded="${h.meaning}"`)}
       ${btn('start', 'Help me start', k >= 1 ? ' disabled' : '')}
-      ${btn('next', 'Show next step', k < 1 || k >= n ? ' disabled' : '')}
+      ${btn('next', 'Show next step', k < 1 || k >= hc || r.solutionViewed ? ' disabled' : '')}
       ${btn('why', 'Why does this work?', ` aria-expanded="${h.why}"`)}
       ${btn('solution', 'Show full solution', r.solutionViewed ? ' disabled' : '')}
       <a class="btn help-act" data-help-act="review" href="#/learn/${p.skill}?from=${p.id}">Review this skill</a>
     </div>`;
-  if (k >= 1 && k < n && nextIsLast) s += '<p class="help-note">The next step shows the answer.</p>';
+  if (!r.solutionViewed && k >= hc) s += '<p class="help-note">That is all the hints. Now you try! If you are still stuck, tap Show full solution.</p>';
+  else s += '<p class="help-note help-note-soft">Show full solution shows every step and the answer.</p>';
   s += '<div class="help-body">';
   if (h.meaning) s += `<section class="hsec"><h4>What does this mean?</h4><p>${fmt(p.meaning)}</p></section>`;
   for (let i = 1; i <= k; i++) {
@@ -314,13 +315,12 @@ function checkHomework(id) {
 }
 
 function helpAction(id, act) {
-  const h = helpOf(id), p = problemById(id), n = planOf(p).steps.length, r = resultOf(id);
-  const revealedAll = () => { if (h.steps >= n) r.solutionViewed = true; };
+  const h = helpOf(id), p = problemById(id), plan = planOf(p), n = plan.steps.length, hc = plan.hintCount, r = resultOf(id);
   let focus = act;
   if (act === 'meaning') h.meaning = !h.meaning;
   else if (act === 'why') { h.why = !h.why; if (h.why) r.hinted = true; }
-  else if (act === 'start') { if (h.steps < 1) h.steps = 1; r.hinted = true; revealedAll(); focus = 'next'; }
-  else if (act === 'next') { if (h.steps >= 1 && h.steps < n) h.steps += 1; r.hinted = true; revealedAll(); }
+  else if (act === 'start') { if (h.steps < 1) h.steps = 1; r.hinted = true; focus = 'next'; }
+  else if (act === 'next') { if (h.steps >= 1 && h.steps < hc) h.steps += 1; r.hinted = true; }
   else if (act === 'solution') { h.steps = n; r.solutionViewed = true; r.hinted = true; focus = 'close'; }
   else if (act === 'close') { h.open = false; }
   persist();
@@ -328,9 +328,9 @@ function helpAction(id, act) {
   else renderHelp(id, focus);
   refreshStatus(id);
   if (act === 'start' || act === 'next' || act === 'solution') {
-    const el = $(`#hs-${id}-${Math.min(h.steps, n)}`);
+    const shown = r.solutionViewed ? n : Math.min(h.steps, hc), el = $(`#hs-${id}-${shown}`);
     if (el) { el.scrollIntoView({ block: 'nearest' }); if (!$(`[data-help-act="${focus}"]:not([disabled])`, $(`#problem-${id}`))) el.focus({ preventScroll: true }); }
-    announce(act === 'solution' ? 'Full solution shown.' : `Step ${h.steps} of ${n} shown.`);
+    announce(act === 'solution' ? 'Full solution shown.' : `Step ${shown} of ${r.solutionViewed ? n : hc} shown.`);
   }
 }
 

@@ -141,9 +141,9 @@ export function columnMult(nx, ny, full) {
   const lines = [R(sx), R('× ' + sy), '─'.repeat(W)];
   if (full) {
     partials.forEach((p) => lines.push(R(String(p.v)) + `   ← ${p.note}`));
-    lines.push('─'.repeat(W), R(String(total)) + '   ← add them');
+    if (full === true) lines.push('─'.repeat(W), R(String(total)) + '   ← add them');
   }
-  return calc(lines, full ? `${nx} times ${ny} with partial products, total ${total}` : `${nx} times ${ny} set up in columns`);
+  return calc(lines, full === true ? `${nx} times ${ny} with partial products, total ${total}` : full ? `${nx} times ${ny} with one row for each digit, not added yet` : `${nx} times ${ny} set up in columns`);
 }
 
 /* --------------------------------------------------------------- 3. simplifying */
@@ -172,7 +172,7 @@ export function tilesVisual(n, d, stage) {
     return s + '</svg>';
   }
   const boxes = whole + (rem ? 1 : 0), rowH = th + 22, boxW = d * (tw + tg) + 6, labW = 130, W = boxW + labW + 10, H = boxes * rowH + 6;
-  alt = `${n} pieces grouped: ${whole} complete wholes of ${d} pieces${rem ? `, and ${rem} pieces left over` : ''}`;
+  alt = stage >= 3 ? `${n} pieces grouped: ${whole} complete wholes of ${d} pieces${rem ? `, and ${rem} pieces left over` : ''}` : `${n} pieces put into boxes of ${d}. Each full box is 1 whole.`;
   s = `<svg class="viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${alt}" xmlns="http://www.w3.org/2000/svg">`;
   for (let b = 0; b < boxes; b++) {
     const count = b < whole ? d : rem, y = 4 + b * rowH, isLeft = b >= whole;
@@ -192,7 +192,7 @@ export function improperVisual(n, d, stage) {
 }
 
 /* ------------------------------------------------------------ 5. dividing decimals */
-export function groupsVisual(A, B, stage, scaleText) {
+export function groupsVisual(A, B, stage, labels = true) {
   const q = A / B, sq = 20, sg = 3, step = sq + sg;
   let s, alt;
   if (stage <= 1) {
@@ -204,11 +204,11 @@ export function groupsVisual(A, B, stage, scaleText) {
   }
   const boxW = B * step + 12, boxH = sq + 40, perLine = Math.max(1, Math.floor(470 / (boxW + 10))), lines = Math.ceil(q / perLine);
   const W = Math.min(q, perLine) * (boxW + 10) + 4, H = lines * (boxH + 10) + 4;
-  alt = `${A} squares split into ${q} equal groups of ${B} squares`;
+  alt = labels ? `${A} squares split into ${q} equal groups of ${B} squares` : `${A} squares put into equal groups of ${B} squares. Count the groups.`;
   s = `<svg class="viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${alt}" xmlns="http://www.w3.org/2000/svg">`;
   for (let g = 0; g < q; g++) {
     const bx = 2 + (g % perLine) * (boxW + 10), by = 2 + Math.floor(g / perLine) * (boxH + 10);
-    s += `<rect x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="8" fill="#eef4ff" stroke="${COLORS.mark}" stroke-width="3"/><text x="${bx + 8}" y="${by + 22}" font-size="18" font-weight="800" fill="${COLORS.ink}">Group ${g + 1}</text>`;
+    s += `<rect x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="8" fill="#eef4ff" stroke="${COLORS.mark}" stroke-width="3"/>${labels ? `<text x="${bx + 8}" y="${by + 22}" font-size="18" font-weight="800" fill="${COLORS.ink}">Group ${g + 1}</text>` : ''}`;
     for (let i = 0; i < B; i++) s += `<rect x="${bx + 6 + i * step}" y="${by + 32}" width="${sq}" height="${sq}" fill="${COLORS.a}" stroke="#fff" stroke-width="1"/>`;
   }
   s += '</svg>';

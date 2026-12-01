@@ -75,14 +75,19 @@ try {
   await click('#problem-8 [data-help-act=meaning]');
   check('What does this mean? explains sum and denominators', await v(`document.querySelector('#problem-8 .hsec').textContent.includes('sum')&&document.querySelectorAll('#problem-8 .help .term').length>=2`));
   await click('#problem-8 [data-help-act=start]');
-  check('Help me start: exactly one step, answer not shown', await v(`document.querySelectorAll('#problem-8 .hstep').length===1&&!/11|1 3\\/8/.test(document.querySelector('#problem-8 .hstep').innerText.replace(/Step 1 of 6/,''))`));
-  const titles = [];
-  for (let k = 2; k <= 6; k++) {
+  check('Help me start: exactly one step, answer not shown', await v(`document.querySelectorAll('#problem-8 .hstep').length===1&&!/11|1 3\\/8/.test(document.querySelector('#problem-8 .hstep').innerText.replace(/Step 1 of 4/,''))`));
+  for (let k = 2; k <= 4; k++) {
     await click('#problem-8 [data-help-act=next]');
-    check(`Show next step reveals step ${k} with a visual and nothing early`, await v(`document.querySelectorAll('#problem-8 .hstep').length===${k}&&document.querySelectorAll('#problem-8 .hstep .viz-box svg, #problem-8 .hstep .viz-box table, #problem-8 .hstep .viz-box pre').length>=${k}`));
+    check(`Show next step reveals hint ${k} of 4 with a visual and nothing early`, await v(`document.querySelectorAll('#problem-8 .hstep').length===${k}&&document.querySelectorAll('#problem-8 .hstep .viz-box svg, #problem-8 .hstep .viz-box table, #problem-8 .hstep .viz-box pre').length>=${k}`));
   }
+  check('Show next step is disabled after the last hint, tells her to try', await v(`document.querySelector('#problem-8 [data-help-act=next]').disabled&&document.querySelector('#problem-8 .help-note').textContent.includes('Now you try')`));
+  check('Repeated hints never show the answer or the full solution', await v(`(()=>{const h=document.querySelector('#problem-8 .help-body');return !h.querySelector('.final-answer')&&document.querySelectorAll('#problem-8 .hstep').length===4&&!/1 3\\/8|11\\/8|\\b11\\b/.test(h.innerText)})()`));
+  check('Chip is not "Solution viewed" after only hints', await v(`!document.querySelector('#problem-8 .chip').textContent.includes('Solution')`));
+  await click('#problem-8 [data-help-act=next]').catch(() => {});
+  check('Extra taps on a disabled Show next step change nothing', await v(`document.querySelectorAll('#problem-8 .hstep').length===4&&!document.querySelector('#problem-8 .final-answer')`));
+  await click('#problem-8 [data-help-act=solution]');
+  check('Show full solution reveals all six steps plus the answer', await v(`document.querySelectorAll('#problem-8 .hstep').length===6&&document.querySelector('#problem-8 .final-answer').textContent.includes('1 and 3 over 8')`));
   check('Step 5 shows two wholes (16 parts) and step 6 regroups', await v(`document.querySelector('#problem-8 #hs-8-5 svg').querySelectorAll('rect[height="46"]').length===16&&document.querySelector('#problem-8 #hs-8-6').textContent.includes('mixed number')`));
-  check('Show next step is disabled after the last step', await v(`document.querySelector('#problem-8 [data-help-act=next]').disabled`));
   await click('#problem-8 [data-help-act=why]');
   check('Why does this work? appears', await v(`document.querySelector('#problem-8 .help-body').textContent.includes('Why does this work?')&&document.querySelectorAll('#problem-8 .why-list li').length===6`));
   await shot('hw-help-8-desktop');
