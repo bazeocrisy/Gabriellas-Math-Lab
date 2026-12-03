@@ -299,3 +299,6 @@ a { color: var(--brand); }
 .practice .pdisplay { margin: .4rem 0; }
 .practice .answer-row { flex-wrap: wrap; }
 .practice-note { font-size: .9rem; opacity: .8; margin: .4rem 0; }
+
+/* Mouse-and-keyboard screens: everything was sized for a phone, so it looked too big. Scale the page down a bit. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { body { zoom: 0.85; } }
