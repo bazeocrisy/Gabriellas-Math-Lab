@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-day="monday">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NumberNova: learn Monday's skills, then do Monday's homework with step-by-step help.">
+  <meta name="theme-color" content="#2c3fb8">
+  <title>Monday's Math Review · NumberNova</title>
+  <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="../index.html" aria-label="NumberNova home">
+      <img class="brand-icon" src="../assets/brand/numbernova-icon.svg" alt="" width="40" height="40">
+      <span class="brand-name">Number<span class="brand-nova">Nova</span></span>
+    </a>
+    <nav class="top-nav" aria-label="Monday's Math Review">
+      <a class="nav-lab" href="../index.html">← Back to Math Lab</a>
+      <a href="#/learn" data-nav="learn">Learn</a>
+      <a href="#/homework" data-nav="homework">Homework</a>
+    </nav>
+  </header>
+  <nav class="day-bar" aria-label="Choose the day">
+    <a href="../monday-worksheet/" aria-current="page">Monday</a>
+    <a href="../tuesday-worksheet/">Tuesday</a>
+    <a href="../wednesday-worksheet/">Wednesday</a>
+    <a href="../thursday-worksheet/">Thursday</a>
+  </nav>
+  <div id="notice" class="notice" role="alert" hidden></div>
+  <main id="app" class="page" tabindex="-1"><noscript><p>This page needs JavaScript turned on.</p></noscript></main>
+  <footer class="site-footer">
+    <p><b>NumberNova</b> · Learn. Practice. Shine.</p>
+    <p class="fine">Your answers and progress are saved only in this browser on this device. Nothing is sent anywhere.</p>
+  </footer>
+  <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -30,6 +30,8 @@ jobs:
             script: test:responsive:browser
           - label: chapter5
             script: test:chapter5:browser
+          - label: monday
+            script: test:monday:browser
           - label: devices
             script: test:devices:browser
     steps:
