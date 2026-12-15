@@ -237,6 +237,16 @@
   tutorEl = document.getElementById('tutor');
   function measure() { var h = document.getElementById('sticky').offsetHeight; document.documentElement.style.setProperty('--hdr', h + 'px'); }
   measure(); window.addEventListener('resize', measure);
+  function isSmall() { return window.matchMedia('(max-width: 1000px)').matches; }
+  // keep the current worksheet's ticket visible in the strip on narrow screens
+  var curTix = document.querySelector('.strip-tix.current');
+  if (curTix) { var strip = curTix.parentNode; strip.scrollLeft = curTix.offsetLeft - (strip.clientWidth - curTix.offsetWidth) / 2; }
+  // wide tables scroll sideways on phones instead of squeezing the answer boxes
+  document.querySelectorAll('.ws-table').forEach(function (t) {
+    var w = document.createElement('div'); w.className = 'table-scroll' + (t.querySelector('th.wide') ? ' wide' : '');
+    t.parentNode.insertBefore(w, t); w.appendChild(t);
+    if (t.querySelector('th.wide')) { var hint = document.createElement('p'); hint.className = 'swipe-hint'; hint.textContent = 'Swipe the table sideways to see every column →'; w.parentNode.insertBefore(hint, w); }
+  });
 
   if (n) {
     document.querySelectorAll('.field').forEach(function (f) {
@@ -254,7 +264,10 @@
     function fitTitle() {
       titleEl.style.fontSize = '';
       var size = parseFloat(getComputedStyle(titleEl).fontSize);
+      titleEl.style.whiteSpace = '';
       while (titleEl.scrollWidth > titleEl.clientWidth + 1 && size > 24) { size -= 1; titleEl.style.fontSize = size + 'px'; }
+      // on a narrow phone a long title may still not fit: let it wrap instead of cutting it off
+      if (titleEl.scrollWidth > titleEl.clientWidth + 1) titleEl.style.whiteSpace = 'normal';
     }
     fitTitle();
     if (window.ResizeObserver) new ResizeObserver(fitTitle).observe(document.getElementById('paper'));
@@ -282,7 +295,10 @@
     if (e.target.closest('#t-goto')) {
       var id = tutorEl.getAttribute('data-for'), f = document.getElementById('f-' + id);
       var target = f || (lastHelpBtn && lastHelpBtn.closest('.ext-box') && lastHelpBtn.closest('.ext-box').querySelector('.field'));
-      if (target) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); target.focus({ preventScroll: true }); }
+      if (target) {
+        if (isSmall()) closeTutor();   // on phones the teacher covers the page, so close it first
+        target.scrollIntoView({ block: 'center', behavior: 'smooth' }); target.focus({ preventScroll: true });
+      }
       return;
     }
     var vb = e.target.closest('.vbtn[data-v]');
