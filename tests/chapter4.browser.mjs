@@ -34,9 +34,9 @@ async function answerAll(id, mode, miss = 0) {
 try {
   await load("#/");
   check(
-    "Five learning paths on home, including Chapter 5, Monday's Review and the Movie Theatre workbook",
+    "Six learning paths on home, including Chapter 5, Monday's Review, the Movie Theatre workbook and the History Lab",
     await js(
-      `return document.querySelectorAll('.c4-home .pillar').length===5&&document.querySelector('.c4-home .pillar-chapter5').getAttribute('href')==='chapter-5/'&&document.querySelector('.c4-home .pillar-movie').getAttribute('href')==='movie-theatre/';`,
+      `return document.querySelectorAll('.c4-home .pillar').length===6&&document.querySelector('.c4-home .pillar-chapter5').getAttribute('href')==='chapter-5/'&&document.querySelector('.c4-home .pillar-movie').getAttribute('href')==='movie-theatre/'&&document.querySelector('.c4-home .pillar-history').getAttribute('href')==='history-lab/';`,
     ),
   );
   await js(
